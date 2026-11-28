@@ -176,21 +176,36 @@ namespace Mirror.Discovery
             _ = ServerListenAsync();
         }
 
+        // SoundStage (2026-11-28): each loop keeps the socket it started with and ends when
+        // that socket is closed or replaced. Shutdown() closes the socket and sets the field
+        // to null; when the pending receive then failed with anything but
+        // ObjectDisposedException, the old loop went round with a null socket, threw at once
+        // and swallowed it - for ever, on the main thread (a headset that handed over hosting
+        // as it went to sleep woke up frozen). Errors also wait a moment before trying again,
+        // so no error can turn a loop into a busy loop.
+        // Reported: https://github.com/MirrorNetworking/Mirror/issues/4134 - keep this
+        // patch when upgrading Mirror until it's fixed there.
         public async Task ServerListenAsync()
         {
             BeginMulticastLock();
-            while (true)
+            UdpClient udp = serverUdpClient;
+            while (udp != null && udp == serverUdpClient)
             {
                 try
                 {
-                    await ReceiveRequestAsync(serverUdpClient);
+                    await ReceiveRequestAsync(udp);
                 }
                 catch (ObjectDisposedException)
                 {
                     // socket has been closed
                     break;
                 }
-                catch (Exception) {}
+                catch (ProtocolViolationException) {} // a stray packet: it was received, so no busy loop
+                catch (Exception)
+                {
+                    if (udp != serverUdpClient) break;
+                    await Task.Delay(50);
+                }
             }
         }
 
@@ -362,11 +377,13 @@ namespace Mirror.Discovery
             // Prior to this fix, if you cancel the discovery search. It crashes the
             // thread, and is super noisy in the output. As well as causes issues on
             // the quest.
-            while (clientUdpClient != null)
+            // (SoundStage: the socket it started with - see ServerListenAsync)
+            UdpClient udp = clientUdpClient;
+            while (udp != null && udp == clientUdpClient)
             {
                 try
                 {
-                    await ReceiveGameBroadcastAsync(clientUdpClient);
+                    await ReceiveGameBroadcastAsync(udp);
                 }
                 catch (ObjectDisposedException)
                 {
@@ -375,7 +392,9 @@ namespace Mirror.Discovery
                 }
                 catch (Exception ex)
                 {
+                    if (udp != clientUdpClient) return; // closed or replaced: not an error
                     Debug.LogException(ex);
+                    await Task.Delay(50);
                 }
             }
         }

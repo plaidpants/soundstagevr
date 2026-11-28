@@ -145,19 +145,21 @@ public class Watchdog : MonoBehaviour {
     } catch (Exception e) { Debug.LogWarning("[Watchdog] can't follow the Android lifecycle: " + e.Message); }
   }
 
-  // Runs on Android's UI thread: only timestamps and marks here, no Unity objects.
+  // Runs on Android's UI thread: only timestamps and marks here, no Unity objects - and
+  // no logging (Mirror's ThreadLog repeats other threads' log lines as "[ThreadN] ...",
+  // with a stack; the marks show up in a report, and Unity logs its own pause / resume).
   // (Every method of the interface, the Pre/Post ones included, so none is missing.)
   class Lifecycle : AndroidJavaProxy {
     public Lifecycle() : base("android.app.Application$ActivityLifecycleCallbacks") { }
     public void onActivityResumed(AndroidJavaObject a) {
       Interlocked.Exchange(ref resumedAt, Ticks);
       androidResumed = true;
-      Note("Android: resumed");
+      Mark("Android: resumed");
     }
-    public void onActivityPaused(AndroidJavaObject a) { androidResumed = false; Note("Android: paused"); }
+    public void onActivityPaused(AndroidJavaObject a) { androidResumed = false; Mark("Android: paused"); }
     public void onActivityStopped(AndroidJavaObject a) { Mark("Android: stopped"); }
     public void onActivityStarted(AndroidJavaObject a) { Mark("Android: started"); }
-    public void onActivityDestroyed(AndroidJavaObject a) { Note("Android: destroyed"); }
+    public void onActivityDestroyed(AndroidJavaObject a) { Mark("Android: destroyed"); }
     public void onActivityCreated(AndroidJavaObject a, AndroidJavaObject b) { }
     public void onActivitySaveInstanceState(AndroidJavaObject a, AndroidJavaObject b) { }
     public void onActivityPreCreated(AndroidJavaObject a, AndroidJavaObject b) { }
@@ -212,7 +214,7 @@ public class Watchdog : MonoBehaviour {
         if (still < StuckAfter) continue;
         if (stuck && still - lastReport < ReportEvery) continue;
         lastText = Report(still, f);
-        Debug.LogError(lastText);
+        LogInPieces(lastText);
         try { File.WriteAllText(hangPath, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "\n" + lastText + "\n"); } catch { }
         stuck = true; lastReport = still;
       } catch (Exception e) {
@@ -252,6 +254,22 @@ public class Watchdog : MonoBehaviour {
       for (int i = logNext - n; i < logNext; i++) sb.Append("    ").Append(logs[i % logs.Length]).Append('\n');
     }
     return sb.ToString();
+  }
+
+  // logcat cuts a message at about 4 KB: send the report in pieces, whole lines each
+  static void LogInPieces(string text) {
+    string[] lines = text.Split('\n');
+    var sb = new StringBuilder();
+    int part = 1;
+    foreach (string line in lines) {
+      if (sb.Length > 0 && sb.Length + line.Length > 3000) {
+        Debug.LogError(sb.ToString());
+        sb.Length = 0;
+        sb.Append("[Watchdog] (report, part ").Append(++part).Append(")\n");
+      }
+      sb.Append(line).Append('\n');
+    }
+    if (sb.Length > 0) Debug.LogError(sb.ToString());
   }
 
   static string Ago(long now, long t) { return t == 0 ? "never" : Secs(now - t).ToString("F1") + " s ago"; }
