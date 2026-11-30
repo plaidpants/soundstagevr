@@ -17,8 +17,10 @@ This is not an officially supported Google product.
 
 Get the latest build from the [Releases](https://github.com/plaidpants/soundstagevr/releases) page.
 
-* **Meta Quest 2 / 3 / 3S / Pro** — `soundstage.apk`, also on
-  [SideQuest](https://sidequestvr.com/), which picks up each new release. Or sideload it
+* **Meta Quest 2 / 3 / 3S / Pro** — get SoundStage from the
+  [Meta Horizon Store](https://www.meta.com/experiences/soundstage/4976289672423957/), which
+  keeps it updated. Or `soundstage.apk` from the releases, also on
+  [SideQuest](https://sidequestvr.com/app/360/soundstage), which picks up each new release. Or sideload it
   yourself: drag the APK onto SideQuest, or `adb install -r soundstage.apk`. If an older SoundStage is installed and
   the install fails with a signature error, uninstall the old one first (that removes
   its saved patches).
