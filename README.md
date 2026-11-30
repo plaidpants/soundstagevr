@@ -86,7 +86,7 @@ since it never goes to sleep.
   talk while SoundStage runs. Everyone needs to follow each other to call.
 * **PC players:** join the same call from the **Meta Horizon** phone app, or use
   Discord (also on Quest) if your group already does.
-* **Same room?** Don't call each other: the call picks up the other headset's speakers
+* **Same physical room?** Don't call each other: the call picks up the other headset's speakers
   and echoes. Only people in other places need to be on the call.
 * Headphones help for everyone on a call: the music from the headset speakers otherwise
   goes into your mic and to the others twice (once from SoundStage, once from the call).
