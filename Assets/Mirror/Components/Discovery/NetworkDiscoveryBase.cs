@@ -407,7 +407,10 @@ namespace Mirror.Discovery
             if (clientUdpClient == null)
                 return;
 
-            if (NetworkClient.isConnected)
+            // SoundStage (2026-11-30): a host is connected as a client too (its own player),
+            // so this stopped a host's search before it sent anything - and a lone host
+            // looking for another one to merge with never found it. Stop only a plain client.
+            if (NetworkClient.isConnected && !NetworkServer.active)
             {
                 StopDiscovery();
                 return;

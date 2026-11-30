@@ -543,7 +543,7 @@ public class cvSequencerDeviceInterface : deviceInterface, INetBeatSync, INetPul
     GetTransformData(data);
     data.speedMult = beatSlider.switchVal;
 
-    data.onSwitch = playButton.isHit;
+    data.onSwitch = externalPulse == null && playButton.isHit; // (no: a cable in the control input plays it)
     data.jackInID = controlInput.transform.GetInstanceID();
     data.pulseOffset = pulse.Offset;
 

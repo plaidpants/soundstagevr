@@ -265,6 +265,14 @@ public class NetSession : MonoBehaviour {
       Join(r); return;
     }
     if (anyFull) { WaitWhileFull(); return; }
+    // (2026-11-28) the host left and nobody ahead of us in line took over: take over with
+    // the session's IDs, as the next in line would have. Hosting it as a new session gave
+    // every device a new ID, so the others' patches no longer matched and all reloaded.
+    if (NetSync.migrating && NetSync.HadPatch && CurrentMode != Mode.Internet) {
+      Debug.Log("[NetSession] nobody ahead in line took over: taking over the session");
+      NetSync.keepIds = true;
+      migratingHost = true;
+    }
     BecomeHost();
   }
 
@@ -323,6 +331,17 @@ public class NetSession : MonoBehaviour {
   }
 
   void StopProbe() { if (hostProbe != null) hostProbe.StopDiscovery(); }
+
+  void Readvertise() {
+    if (state != State.Host || CurrentMode == Mode.Internet || discovery == null) return;
+    try {
+      discovery.AdvertiseServer(); // (closes the old socket first)
+      Debug.Log("[NetSession] awake again while hosting: advertising on a fresh socket");
+    } catch (System.Exception e) {
+      Debug.Log("[NetSession] can't advertise yet (" + e.Message + "): trying again in 2 s");
+      Invoke(nameof(Readvertise), 2f);
+    }
+  }
 
   string lastOnce;
   void LogOnce(string m) { if (m != lastOnce) { lastOnce = m; Debug.Log(m); } }
@@ -582,7 +601,13 @@ public class NetSession : MonoBehaviour {
       HandOver();
       return;
     }
-    if (!handedOver) return;
+    if (!handedOver) {
+      // (2026-11-30) a host that slept alone (no handover) kept its discovery socket, and
+      // after waking nobody found it - two headsets that both did that stayed two lone
+      // hosts, their probes unanswered. Advertise on a fresh socket.
+      if (state == State.Host && CurrentMode != Mode.Internet) Readvertise();
+      return;
+    }
     handedOver = false;
     if (!On || Ended) { SetState(State.Off); return; }
     Debug.Log("[NetSession] back after handing over: looking for the session");

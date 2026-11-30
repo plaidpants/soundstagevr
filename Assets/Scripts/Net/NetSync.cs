@@ -91,57 +91,53 @@ public static class NetSync {
 
   // the same devices under the same IDs with the same settings (ignoring where they
   // stand and the jack / device IDs, which are per headset)
+  // (2026-11-28) every "no" says why, and a slow compare says where the time went
   static bool PatchMatches(xmlSaveLoad set, int[] ids) {
-    if (ids == null || set == null || set.InstrumentList == null || set.InstrumentList.Count != ids.Length) return false;
-    int mine = 0;
-    foreach (KeyValuePair<int, NetDevice> kv in NetDevice.byId) if (kv.Value != null) mine++;
-    if (mine != ids.Length) return false;
-    for (int i = 0; i < ids.Length; i++) {
-      if (!NetDevice.byId.TryGetValue(ids[i], out NetDevice d) || d == null) return false;
-      deviceInterface di = d.GetComponent<deviceInterface>();
-      if (di == null) return false;
-      string mineXml = PortableXml(di.GetData()), theirsXml = PortableXml(set.InstrumentList[i]);
-      if (mineXml != theirsXml) {
-        Debug.Log("[NetSync] device " + ids[i] + " (" + d.name + ") differs: " + FirstDifference(mineXml, theirsXml));
-        return false;
-      }
+    if (ids == null || set == null || set.InstrumentList == null || set.InstrumentList.Count != ids.Length) {
+      Debug.Log("[NetSync] patch check: the host's patch lists " + (set?.InstrumentList?.Count ?? -1) + " devices for " + (ids?.Length ?? -1) + " IDs");
+      return false;
     }
-    return true;
-  }
-
-  static readonly System.Text.RegularExpressions.Regex idElements =
-    new System.Text.RegularExpressions.Regex(@"<(\w*ID)>-?\d+</\1>");
-
-  // (2026-11-27) lists of IDs too ("<jackOutIDs><int>-27738</int>..."): jack IDs are
-  // per headset, so the drum machine never matched and every rejoin reloaded the patch
-  static readonly System.Text.RegularExpressions.Regex idLists =
-    new System.Text.RegularExpressions.Regex(@"<(\w*IDs?)>\s*<int>[\s\S]*?</\1>|<(\w*IDs?) />");
-
-  static readonly System.Text.RegularExpressions.Regex pulseOffsets =
-    new System.Text.RegularExpressions.Regex(@"<pulseOffset>[^<]*</pulseOffset>");
-
-  // (2026-11-27) where two devices' saved data first differ, to see why a rejoin reloads
-  static string FirstDifference(string a, string b) {
-    int n = Mathf.Min(a.Length, b.Length), i = 0;
-    while (i < n && a[i] == b[i]) i++;
-    int from = Mathf.Max(0, a.LastIndexOf('<', Mathf.Max(0, Mathf.Min(i, a.Length - 1))) );
-    string Cut(string x) { int f = Mathf.Min(from, x.Length); return x.Substring(f, Mathf.Min(120, x.Length - f)).Replace("\r", "").Replace("\n", " "); }
-    return "here [" + Cut(a) + "] vs host [" + Cut(b) + "]";
-  }
-
-  static string PortableXml(InstrumentData data) {
-    Vector3 p = data.position, sc = data.scale; Quaternion q = data.rotation; int id = data.ID;
-    data.position = Vector3.zero; data.rotation = Quaternion.identity; data.scale = Vector3.one; data.ID = 0;
-    string xml;
+    var mineIds = new List<int>();
+    foreach (KeyValuePair<int, NetDevice> kv in NetDevice.byId) if (kv.Value != null) mineIds.Add(kv.Key);
+    if (mineIds.Count != ids.Length) {
+      mineIds.Sort();
+      var theirs = new List<int>(ids); theirs.Sort();
+      Debug.Log("[NetSync] patch check: " + mineIds.Count + " devices here, " + ids.Length + " at the host (here " +
+        string.Join(",", mineIds) + "; host " + string.Join(",", theirs) + ")");
+      return false;
+    }
+    var clock = System.Diagnostics.Stopwatch.StartNew();
+    long slowest = 0, getDataMs = 0; string slowName = "";
     try {
-      using (var w = new StringWriter()) { deviceSerializer.Serialize(w, data); xml = w.ToString(); }
-    } finally { data.position = p; data.rotation = q; data.scale = sc; data.ID = id; }
-    xml = idElements.Replace(xml, "");
-    xml = idLists.Replace(xml, "");
-    xml = pulseOffsets.Replace(xml, ""); // lined up by NetClock, not a reason to reload (PulseClock)
-    xml = SampleIndex.Normalize(xml); // samples compare by content, not by their path on each machine
-    return xml;
+      for (int i = 0; i < ids.Length; i++) {
+        if (!NetDevice.byId.TryGetValue(ids[i], out NetDevice d) || d == null) {
+          Debug.Log("[NetSync] patch check: the host has device " + ids[i] + ", not here");
+          return false;
+        }
+        deviceInterface di = d.GetComponent<deviceInterface>();
+        if (di == null) { Debug.Log("[NetSync] patch check: device " + ids[i] + " (" + d.name + ") has no deviceInterface"); return false; }
+        long t0 = clock.ElapsedMilliseconds;
+        InstrumentData data = di.GetData();
+        long t1 = clock.ElapsedMilliseconds;
+        getDataMs += t1 - t0;
+        string diff = NetPatchCompare.FirstDifference(data, set.InstrumentList[i]);
+        long took = clock.ElapsedMilliseconds - t0;
+        if (took > slowest) { slowest = took; slowName = d.name + " (GetData " + (t1 - t0) + " ms)"; }
+        if (diff != null) {
+          Debug.Log("[NetSync] device " + ids[i] + " (" + d.name + ") differs: " + diff);
+          return false;
+        }
+      }
+      return true;
+    } finally {
+      if (clock.ElapsedMilliseconds > 100)
+        Debug.Log("[NetSync] patch check took " + clock.ElapsedMilliseconds + " ms (GetData " + getDataMs + " ms in all); slowest device " +
+          slowName + ": " + slowest + " ms");
+    }
   }
+
+  // (the comparison itself, and what it skips: NetPatchCompare.cs. Comparing the XML text
+  // took about half a second per sequencer on the Quest.)
   static int nextTempId = 1;
   static readonly long myToken = System.DateTime.Now.Ticks ^ (long)Random.Range(int.MinValue, int.MaxValue);
   static readonly Dictionary<int, NetDevice> pendingByTemp = new Dictionary<int, NetDevice>();
@@ -150,6 +146,29 @@ public static class NetSync {
 
   [RuntimeInitializeOnLoadMethod]
   static void Init() { Application.quitting += () => quitting = true; }
+
+  // (2026-11-28) a rejoin's patch check took a second the first time. Run every device
+  // type through the device serializer once, off the main thread, so its first use isn't
+  // on a rejoin. Logs how long that took.
+  [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+  static void WarmDeviceSerializer() {
+    System.Threading.ThreadPool.QueueUserWorkItem(_ => {
+      var clock = System.Diagnostics.Stopwatch.StartNew();
+      int n = 0;
+      try {
+        XmlSerializer s = deviceSerializer;
+        long built = clock.ElapsedMilliseconds;
+        foreach (object a in typeof(InstrumentData).GetCustomAttributes(typeof(XmlIncludeAttribute), false)) {
+          try {
+            object o = System.Activator.CreateInstance(((XmlIncludeAttribute)a).Type);
+            using (var w = new StringWriter()) s.Serialize(w, o);
+            n++;
+          } catch { } // a type without a plain constructor: it warms up on first use instead
+        }
+        Debug.Log("[NetSync] device serializer warmed up off the main thread: built in " + built + " ms, " + n + " device types in " + clock.ElapsedMilliseconds + " ms");
+      } catch (System.Exception e) { Debug.LogWarning("[NetSync] device serializer warm-up failed: " + e.Message); }
+    });
+  }
 
   // ---------------- registration (SoundStageNetworkManager) ----------------
 
@@ -441,21 +460,25 @@ public static class NetSync {
       exampleManager em = Object.FindObjectOfType<exampleManager>();
       if (em != null) em.CancelLoad();
     }
+    var clock = System.Diagnostics.Stopwatch.StartNew(); // (2026-11-28: the rejoin hitch, step by step)
     xmlSaveLoad set = xmlSaveLoad.FromBytes(m.patch);
+    long decodeMs = clock.ElapsedMilliseconds;
     int[] ids = m.ids;
     if (migrating) {
       migrating = false;
-      if (PatchMatches(set, ids)) {
+      bool same = PatchMatches(set, ids);
+      long compareMs = clock.ElapsedMilliseconds - decodeMs;
+      if (same) {
         // rejoined after the host left, and the new host has the same patch: keep ours
         // (no reload, nothing stops playing)
         nextId = m.nextId;
         pendingByTemp.Clear();
         awaitingPatch = false;
-        Debug.Log("[NetSync] rejoined the session: same patch (" + ids.Length + " devices), kept");
+        Debug.Log("[NetSync] rejoined the session: same patch (" + ids.Length + " devices), kept (decode " + decodeMs + " ms, compare " + compareMs + " ms)");
         NetRoom.OnJoinedSession();
         return;
       }
-      Debug.Log("[NetSync] rejoined the session: the patch differs, loading it");
+      Debug.Log("[NetSync] rejoined the session: the patch differs, loading it (decode " + decodeMs + " ms, compare " + compareMs + " ms)");
     }
     ReplacePatch(set, (index, g) => {
       NetDevice d = g.GetComponent<NetDevice>();
@@ -466,7 +489,7 @@ public static class NetSync {
     awaitingPatch = false;
     NetRoom.OnJoinedSession();
     NetLoopShare.JoinedSession(); // loopers' / recorders' audio and PLAY aren't in the patch
-    Debug.Log("[NetSync] loaded the session's patch (" + (ids != null ? ids.Length : 0) + " devices, " + m.patch.Length / 1024 + " KB)");
+    Debug.Log("[NetSync] loaded the session's patch (" + (ids != null ? ids.Length : 0) + " devices, " + m.patch.Length / 1024 + " KB; decode " + decodeMs + " ms, " + clock.ElapsedMilliseconds + " ms in all)");
   }
 
   static void OnClientSpawn(NetSpawnMsg m) {

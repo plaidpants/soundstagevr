@@ -10,7 +10,18 @@ using Mirror;
 using Mirror.Discovery;
 
 public class SoundStageDiscovery : NetworkDiscovery {
+  // (2026-11-30) who we answered, once a minute per address: says whether this host can
+  // be found at all
+  static readonly System.Collections.Generic.Dictionary<string, float> answered = new System.Collections.Generic.Dictionary<string, float>();
+
   protected override ServerResponse ProcessRequest(ServerRequest request, IPEndPoint endpoint) {
+    try {
+      string who = endpoint.Address.ToString();
+      if (!answered.TryGetValue(who, out float t) || Time.unscaledTime - t > 60f) {
+        answered[who] = Time.unscaledTime;
+        Debug.Log("[Discovery] answered a search from " + who + (this == null ? "" : " (" + name + ")"));
+      }
+    } catch (Exception) { }
     ServerResponse r = base.ProcessRequest(request, endpoint);
     try {
       // (2026-11-27) "pc=1": this host is a PC, which never sleeps, so it's the better host

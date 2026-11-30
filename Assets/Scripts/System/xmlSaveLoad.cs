@@ -22,6 +22,25 @@ using System.Text;
 
 [XmlRoot("SynthSet")]
 public class xmlSaveLoad {
+  // (2026-11-28) one serializer, made once and shared: building one walks every device's
+  // data class, which took a good part of a second on the Quest - on every save, every
+  // patch sent and every rejoin. Warmed up off the main thread at start.
+  static XmlSerializer cached;
+  static readonly object cacheGate = new object();
+  public static XmlSerializer Serializer {
+    get { lock (cacheGate) { if (cached == null) cached = new XmlSerializer(typeof(xmlSaveLoad)); return cached; } }
+  }
+  [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+  static void WarmUp() {
+    System.Threading.ThreadPool.QueueUserWorkItem(_ => {
+      try {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        XmlSerializer s = Serializer;
+        Debug.Log("[xmlSaveLoad] patch serializer ready (" + sw.ElapsedMilliseconds + " ms, off the main thread)");
+      } catch (System.Exception e) { Debug.LogWarning("[xmlSaveLoad] serializer warm-up: " + e.Message); }
+    });
+  }
+
   [XmlArray("Instruments"), XmlArrayItem("Instruments")]
   public List<InstrumentData> InstrumentList = new List<InstrumentData>();
 
@@ -32,7 +51,7 @@ public class xmlSaveLoad {
   public List<SystemData> SystemList = new List<SystemData>();
 
   public static xmlSaveLoad LoadFromFile(string path) {
-    XmlSerializer serializer = new XmlSerializer(typeof(xmlSaveLoad));
+    XmlSerializer serializer = Serializer;
     using (var stream = new FileStream(path, FileMode.Open)) {
       return serializer.Deserialize(stream) as xmlSaveLoad;
     }
@@ -41,7 +60,7 @@ public class xmlSaveLoad {
   // Multiplayer: the patch as gzipped XML bytes and back.
   // (network only: every sample path gets its hash, SampleIndex.AddHashes)
   public byte[] ToBytes() {
-    XmlSerializer serializer = new XmlSerializer(typeof(xmlSaveLoad));
+    XmlSerializer serializer = Serializer;
     string xml;
     using (var sw = new Utf8StringWriter()) { serializer.Serialize(sw, this); xml = sw.ToString(); }
     xml = SampleIndex.AddHashes(xml);
@@ -55,14 +74,14 @@ public class xmlSaveLoad {
   public class Utf8StringWriter : StringWriter { public override Encoding Encoding { get { return new UTF8Encoding(false); } } }
 
   public static xmlSaveLoad FromBytes(byte[] data) {
-    XmlSerializer serializer = new XmlSerializer(typeof(xmlSaveLoad));
+    XmlSerializer serializer = Serializer;
     using (var ms = new MemoryStream(data))
     using (var gz = new System.IO.Compression.GZipStream(ms, System.IO.Compression.CompressionMode.Decompress))
       return serializer.Deserialize(gz) as xmlSaveLoad;
   }
 
   public void SaveToFile(string path) {
-    XmlSerializer serializer = new XmlSerializer(typeof(xmlSaveLoad));
+    XmlSerializer serializer = Serializer;
     using (StreamWriter stream = new StreamWriter(path, false, Encoding.GetEncoding("UTF-8"))) {
       serializer.Serialize(stream, this);
     }
