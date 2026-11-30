@@ -72,12 +72,20 @@ public class microphoneGrip : manipObject {
     }
   }
 
+  // (2026-11-30) another player holds it (NetTools): lit as in their hand
+  public bool NetHeld { get; private set; }
+  public void SetNetHeld(bool on) {
+    if (NetHeld == on) return;
+    NetHeld = on;
+    if (curState != manipState.grabbed) glowTrans.gameObject.SetActive(on);
+  }
+
   public override void setState(manipState state) {
     if (curState == state) return;
 
     if (curState == manipState.grabbed && state != manipState.grabbed) {
       transform.parent = masterObj;
-      glowTrans.gameObject.SetActive(false);
+      glowTrans.gameObject.SetActive(NetHeld);
       if (returnRoutineID != null) StopCoroutine(returnRoutineID);
       returnRoutineID = StartCoroutine(returnRoutine());
     }

@@ -60,6 +60,13 @@ settings panel; on the Quest it goes straight through Android's low-latency audi
   player takes over and the music keeps playing.
 * Each machine makes its own sound from the shared patch, so only a few KB/s cross the
   network. The microphone and camera stay local.
+* The beat is lined up for what comes out of each device's speakers. To measure a
+  device's speaker delay, press **CALIBRATE AUDIO DELAY** in the settings panel (Quest and
+  Android phones): use the built-in speaker and mic (no headphones or Bluetooth), turn the
+  volume up, keep the room quiet, and on a Quest keep the headset on and hold still (the
+  Quest mutes its mic when it's taken off); it clicks for a few seconds and sets **AUDIO DELAY**. Fine-tune it by ear
+  with **-** and **+** (5 ms steps): turn it up if this device sounds late against the
+  others, down if early. On the PC, set it by ear. It's kept per device.
 
 *Local* — no accounts, no servers: put every headset (and the PC or phones, if you like)
 on the same Wi-Fi and turn MULTIPLAYER ON. The first one hosts, the others find it and

@@ -86,7 +86,7 @@ public class NetSampler : MonoBehaviour {
         }
         if (p.active != s.sentActive || jumped || now - s.sentAt >= heartbeat) {
           s.sentActive = p.active; s.sentSec = sec; s.sentAt = now;
-          Send(new NetSamplerMsg { netId = dev.netId, what = Transport, on = p.active, pos = sec, time = NetworkTime.time }, true);
+          Send(new NetSamplerMsg { netId = dev.netId, what = Transport, on = p.active, pos = sec, time = NetClock.ServerNow }, true);
         }
       }
       s.lastSec = sec; s.lastT = now;
@@ -148,7 +148,7 @@ public class NetSampler : MonoBehaviour {
     float sec = m.pos;
     float speed = Speed(p);
     if (on && !float.IsNaN(speed)) {
-      sec += speed * (float)System.Math.Max(0, NetworkTime.time - m.time);
+      sec += speed * (float)System.Math.Max(0, NetClock.ServerNow - m.time);
       float a = p.NetBoundSeconds(0), b = p.NetBoundSeconds(1), len = b - a;
       if (sec > b || sec < a) {
         if (p.looping && len > 0) sec = a + Mathf.Repeat(sec - a, len);

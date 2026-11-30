@@ -102,6 +102,14 @@ public class button : manipObject {
     keyHit(startToggled);
   }
 
+  // (2026-11-30) change the colour it lights up in (the microphone's switch shows who has
+  // the microphone)
+  public void SetGlowColor(Color c) {
+    if (glowColor == c) return;
+    glowColor = c;
+    if (rend != null) ShowGlow(showingGlow);
+  }
+
   public void Highlight(bool on) {
     highlighted = on;
     glowGain = on ? .9f - .1f : .7f - .1f;

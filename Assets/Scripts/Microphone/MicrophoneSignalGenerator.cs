@@ -95,6 +95,9 @@ public class MicrophoneSignalGenerator : signalGenerator {
     grip = GetComponentInChildren<microphoneGrip>(true);
   }
 
+  // picking up this headset's microphone (the switch's colour shows it: microphoneDeviceInterface)
+  public bool LiveHere { get { return WantLive(); } }
+
   bool WantLive() {
     if (!NetSync.Active) return true;
     if (NetPlayer.all.Count <= 1) return true; // (2026-11-26) hosting with nobody joined yet: as if alone
@@ -307,6 +310,11 @@ public static class MicNative {
   [DllImport("__Internal")] static extern void SSMic_CloseReader(int id);
   [DllImport("__Internal")] static extern void SSMic_Read(int id, float[] buffer, int len, int channels);
   [DllImport("__Internal")] static extern void SSMic_Stats(int id, int[] stats);
+  [DllImport("__Internal")] static extern long SSMic_NowNanos();
+  [DllImport("__Internal")] static extern int SSMic_Running();
+  [DllImport("__Internal")] static extern long SSMic_Written();
+  [DllImport("__Internal")] static extern int SSMic_Timestamp(out long frame, out long nanos);
+  [DllImport("__Internal")] static extern int SSMic_Copy(long from, float[] output, int max);
   static bool linked = true;
 
   public static bool Available { get { return linked; } }
@@ -323,6 +331,12 @@ public static class MicNative {
   public static void Read(int id, float[] buffer, int len, int channels) { SSMic_Read(id, buffer, len, channels); }
   public static void Stats(int id, int[] stats) { SSMic_Stats(id, stats); }
   public static int Callbacks() { return Info()[8]; }
+  // AUDIO DELAY calibration (2026-11-30, AudioCalibration)
+  public static long NowNanos() { return SSMic_NowNanos(); }
+  public static bool Running { get { return linked && SSMic_Running() != 0; } }
+  public static long Written() { return SSMic_Written(); }
+  public static bool Timestamp(out long frame, out long nanos) { return SSMic_Timestamp(out frame, out nanos) == 0; }
+  public static int Copy(long from, float[] output, int max) { return SSMic_Copy(from, output, max); }
 #else
   public static bool Available { get { return false; } }
   public static int Start(int preset, bool exclusive) { return -1000; }
@@ -333,6 +347,11 @@ public static class MicNative {
   public static void CloseReader(int id) { }
   public static void Read(int id, float[] buffer, int len, int channels) { System.Array.Clear(buffer, 0, len); }
   public static void Stats(int id, int[] stats) { }
+  public static long NowNanos() { return System.Diagnostics.Stopwatch.GetTimestamp() * (1000000000L / System.Diagnostics.Stopwatch.Frequency); }
+  public static bool Running { get { return false; } }
+  public static long Written() { return 0; }
+  public static bool Timestamp(out long frame, out long nanos) { frame = 0; nanos = 0; return false; }
+  public static int Copy(long from, float[] output, int max) { return 0; }
   public static int Callbacks() { return 0; }
 #endif
 }

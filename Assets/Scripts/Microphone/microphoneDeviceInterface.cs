@@ -24,11 +24,25 @@ public class microphoneDeviceInterface : deviceInterface {
   dial ampDial;
 
   float amp = .25f;
+  button enableButton;
+  microphoneGrip grip;
+
+  // (2026-11-30) the switch's light says who has the microphone, once it's on:
+  //   red     - live here: you're holding it (or you're not in a session, where it's
+  //             always live)
+  //   amber   - another player is holding it: live for them, not here
+  //   grey    - in a session and nobody's holding it: pick it up to be heard
+  static readonly Color LiveHereColor = Color.HSVToRGB(0f, .5f, .25f); // the switch's own colour
+  static readonly Color OtherHolderColor = Color.HSVToRGB(.1f, .6f, .25f);
+  static readonly Color NobodyColor = Color.HSVToRGB(0f, 0f, .2f);
+
   public override void Awake() {
     base.Awake();
     signal = GetComponent<MicrophoneSignalGenerator>();
     output = GetComponentInChildren<omniJack>();
     ampDial = GetComponentInChildren<dial>();
+    enableButton = GetComponentInChildren<button>(true);
+    grip = GetComponentInChildren<microphoneGrip>(true);
     // (2026-11-22) a new microphone no longer deletes the one already in the scene: they
     // share the headset's microphone (MicrophoneSignalGenerator / MicCapture), and in
     // multiplayer each player can hold their own
@@ -47,6 +61,10 @@ public class microphoneDeviceInterface : deviceInterface {
       amp = ampDial.percent;
       signal.amp = amp * 4;
     }
+
+    if (enableButton != null)
+      enableButton.SetGlowColor(signal.LiveHere ? LiveHereColor
+                              : grip != null && grip.NetHeld ? OtherHolderColor : NobodyColor);
   }
 
   public override void hit(bool on, int ID = -1) {

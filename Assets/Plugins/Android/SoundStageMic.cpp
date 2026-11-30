@@ -17,6 +17,7 @@
 #include <atomic>
 #include <stdint.h>
 #include <string.h>
+#include <time.h>
 #include <math.h>
 
 typedef struct AAudioStreamStruct AAudioStream;
@@ -57,6 +58,7 @@ static struct {
   int32_t (*getSharingMode)(AAudioStream*);
   int32_t (*getChannelCount)(AAudioStream*);
   int32_t (*getXRunCount)(AAudioStream*);
+  aaudio_result_t (*getTimestamp)(AAudioStream*, clockid_t, int64_t*, int64_t*); // (2026-11-30)
   const char* (*convertResultToText)(aaudio_result_t);
 } A;
 
@@ -94,6 +96,7 @@ static bool Load() {
   ok &= Sym(lib, A.getXRunCount, "AAudioStream_getXRunCount");
   Sym(lib, A.setInputPreset, "AAudioStreamBuilder_setInputPreset"); // API 28+
   Sym(lib, A.convertResultToText, "AAudio_convertResultToText");
+  Sym(lib, A.getTimestamp, "AAudioStream_getTimestamp"); // AUDIO DELAY calibration
   A.loaded = ok;
   return ok;
 }
@@ -284,6 +287,42 @@ void SSMic_Stats(int id, int* out) {
   out[3] = mn == (1 << 30) ? -1 : mn; out[4] = mx;
   out[5] = (int)(R.trim * 1e6f);
   out[6] = callbacks.load(); out[7] = peakMilli.exchange(0);
+}
+
+// ---- AUDIO DELAY calibration (2026-11-30, AudioCalibration.cs) ----
+
+// CLOCK_MONOTONIC in ns: the clock AAudio's timestamps use (callable from the audio thread)
+long long SSMic_NowNanos() {
+  struct timespec ts;
+  clock_gettime(CLOCK_MONOTONIC, &ts);
+  return (long long)ts.tv_sec * 1000000000LL + ts.tv_nsec;
+}
+
+int SSMic_Running() { return (stream != nullptr && running.load()) ? 1 : 0; }
+
+long long SSMic_Written() { return (long long)written.load(std::memory_order_acquire); }
+
+// when a frame reached the microphone: AAudio's latest timestamp (frame number counted
+// like 'written', time on CLOCK_MONOTONIC); 0 = ok
+int SSMic_Timestamp(long long* frame, long long* nanos) {
+  if (!stream || !A.getTimestamp) return -1;
+  int64_t f = 0, t = 0;
+  aaudio_result_t r = A.getTimestamp(stream, CLOCK_MONOTONIC, &f, &t);
+  if (r != 0) return r;
+  *frame = f; *nanos = t;
+  return 0;
+}
+
+// copy the mono frames [from, from + max) that have been captured, from the ring;
+// returns how many (0 if none yet), or -1 if 'from' has already been overwritten
+int SSMic_Copy(long long from, float* out, int max) {
+  int64_t w = written.load(std::memory_order_acquire);
+  if (from < w - RING + 1024) return -1;
+  int n = (int)(w - from);
+  if (n <= 0) return 0;
+  if (n > max) n = max;
+  for (int i = 0; i < n; i++) out[i] = ring[(from + i) & (RING - 1)];
+  return n;
 }
 
 } // extern "C"

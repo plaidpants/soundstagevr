@@ -94,6 +94,7 @@ public class NetTools : MonoBehaviour {
     }
     maracaUI maraca = p.tool as maracaUI;
     if (maraca != null) maraca.SetNetHeld(m.held); // shaken by the other player: it sounds here too
+    if (p.tool is microphoneGrip mic) mic.SetNetHeld(m.held); // its switch shows someone else has it
     if (m.held) {
       if (!p.predict.Has) p.predict.Feed(p.t.position, p.t.rotation, m.time - .001, false);
       p.predict.Feed(m.pos, m.rot, m.time);
@@ -113,6 +114,7 @@ public class NetTools : MonoBehaviour {
         p.predict.Apply(p.t, Time.deltaTime);
       } else {
         if (p.tool is maracaUI mu) mu.SetNetHeld(false);
+        if (p.tool is microphoneGrip mg) mg.SetNetHeld(false);
         p.t.localPosition = Vector3.Lerp(p.t.localPosition, p.restPos, k);
         p.t.localRotation = Quaternion.Slerp(p.t.localRotation, p.restRot, k);
         if ((p.t.localPosition - p.restPos).sqrMagnitude < 1e-8f) {

@@ -269,7 +269,7 @@ public class waveTranscribeRecorder : signalGenerator {
   void StartJoinPlay() {
     if (!joinPlay) return;
     joinPlay = false;
-    double now = joinPos + System.Math.Max(0, Mirror.NetworkTime.time - joinTime);
+    double now = joinPos + System.Math.Max(0, NetClock.ServerNow - joinTime); // (the host's now: NetClock)
     long idx = (long)(now * AudioSettings.outputSampleRate) * 2;
     if (idx >= virtualBufferLength) return; // the host's has played to the end by now
     curBufferIndex = (int)idx & ~1;

@@ -56,7 +56,7 @@ public static class NetLoopShare {
       if (rc != null && rc.HasContent()) {
         float[] buf = rc.ShareData(out int frames);
         // a recorder doesn't follow the bars: where it is (seconds) at what session time
-        jobs.Add(new Job { msg = new NetLoopStateMsg { netId = d.netId, recorder = true, playing = rc.playing && !rc.recording, pos = rc.PlaySeconds, time = NetworkTime.time },
+        jobs.Add(new Job { msg = new NetLoopStateMsg { netId = d.netId, recorder = true, playing = rc.playing && !rc.recording, pos = rc.PlaySeconds, time = NetClock.ServerNow },
                            data = Copy(buf, frames), frames = frames });
       }
     }

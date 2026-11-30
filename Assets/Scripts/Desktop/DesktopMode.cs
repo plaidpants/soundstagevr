@@ -348,6 +348,31 @@ public class DesktopMode : MonoBehaviour {
   }
 
   // 0: nothing to use, 1: a handle (moves a whole device), 2: a control or a drum pad
+  // (2026-11-30) what a phone tap's ray went through, nearest first: logged when a tap
+  // takes a handle, to find what covers small buttons (the room-code keypad)
+  public string DescribeHits(Vector2 screen) {
+    Camera cam = Camera.main;
+    if (cam == null) return "";
+    Ray ray = cam.ScreenPointToRay(screen);
+    var list = new System.Collections.Generic.List<RaycastHit>(Physics.RaycastAll(ray, 30f, ~0, QueryTriggerInteraction.Collide));
+    list.Sort((a, b) => a.distance.CompareTo(b.distance));
+    var sb = new System.Text.StringBuilder();
+    float first = -1;
+    int n = 0;
+    foreach (RaycastHit h in list) {
+      if (IsMine(h.collider)) continue;
+      if (first < 0) first = h.distance;
+      if (h.distance > first + .1f || n++ >= 8) break;
+      manipObject mo = h.collider.GetComponent<manipObject>();
+      Transform t = h.collider.transform;
+      sb.Append(n == 1 ? "" : " | ").Append(t.parent != null ? t.parent.name + "/" : "").Append(t.name)
+        .Append(" (").Append(mo != null ? mo.GetType().Name : "no control").Append(", ")
+        .Append(h.collider.GetType().Name).Append(h.collider.isTrigger ? " trigger" : "")
+        .Append(", +").Append(((h.distance - first) * 100f).ToString("F1")).Append(" cm)");
+    }
+    return sb.ToString();
+  }
+
   public int PickKind(Vector2 screen) {
     Camera cam = Camera.main;
     if (cam == null || hand == null || handRoot == null) return 0;

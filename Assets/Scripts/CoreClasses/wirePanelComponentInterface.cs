@@ -38,6 +38,9 @@ public class wirePanelComponentInterface : componentInterface {
   float clearArmedUntil; // the shared-samples button clears on a second press within 4 s
   uiPanelSinglePress binauralpanel; // right column row 7, buttonID 17: 3D audio off / speakers / all
   uiPanelSinglePress micpanel; // left column row 6, buttonID 22: the microphone input (MicCapture)
+  // AUDIO DELAY (AudioLatency, AudioCalibration; 2026-11-30): right column above MOVE ROOM,
+  // a row of - (25) | AUDIO DELAY +55 MS (24, shows it) | + (26), and CALIBRATE (27) above
+  uiPanelSinglePress delaypanel, delayminus, delayplus, calibratepanel;
   uiPanelSinglePress wirepanel; // right column row -3, buttonID 23: WIRES: CURVED / STRAIGHT / INVISIBLE (replaces the three wire-type buttons)
 
   Color colorGreen = Color.HSVToRGB(.4f, 230f / 255, 118f / 255);
@@ -72,6 +75,12 @@ public class wirePanelComponentInterface : componentInterface {
     sharedsamplespanel = CloneButton("sharedSamplesPanel", 21, 7);
     if (sharedsamplespanel != null) sharedsamplespanel.transform.localPosition = AboveTop(7, midipanel.transform.localPosition.x);
     UpdateSharedSamplesLabel();
+    delayminus = CloneSlot("audioDelayMinus", 25, 6, 0, 1, 5);
+    delaypanel = CloneSlot("audioDelayPanel", 24, 6, 1, 3, 5);
+    delayplus = CloneSlot("audioDelayPlus", 26, 6, 4, 1, 5);
+    calibratepanel = CloneButton("audioCalibratePanel", 27, 7);
+    UpdateDelayLabel();
+    AudioCalibration.Changed += UpdateDelayLabel;
     micpanel = CloneButton("micInputPanel", 22, 6);
     if (micpanel != null) micpanel.transform.localPosition = AboveTop(6, midipanel.transform.localPosition.x);
     UpdateMicLabel();
@@ -282,6 +291,7 @@ public class wirePanelComponentInterface : componentInterface {
     NetRoom.Changed -= UpdateNetLabel;
     SampleCache.Changed -= UpdateSharedSamplesLabel;
     MicCapture.Changed -= UpdateMicLabel;
+    AudioCalibration.Changed -= UpdateDelayLabel;
   }
 
   // (2026-11-26) The prefab's lower part had its own spacing (rows 0.035-0.06 apart) and
@@ -304,9 +314,16 @@ public class wirePanelComponentInterface : componentInterface {
     // WIRES; ENVIRONMENT + SKY; 3D AUDIO + WIND + UI SOUNDS; then MULTIPLAYER LOCAL /
     // INTERNET level with MULTIPLAYER ON / OFF in the other column (the status line above
     // that one), with ALIGN ROOM and MOVE ROOM above it; the test harness on top.
-    uiPanelSinglePress[] col = { envpanel, skypanel, binauralpanel, windpanel, uisoundpanel, netpanel, roompanel, roommovepanel, harnesspanel };
-    for (int i = 0; i < col.Length; i++)
-      if (col[i] != null) col[i].transform.localPosition = AboveTop(i - 2, rx);
+    uiPanelSinglePress[] col = { envpanel, skypanel, binauralpanel, windpanel, uisoundpanel, netpanel, roompanel, roommovepanel, delaypanel, calibratepanel, harnesspanel };
+    for (int i = 0; i < col.Length; i++) {
+      if (col[i] == null) continue;
+      if (col[i] == delaypanel) { // a row of three: keep their x, set the row
+        foreach (uiPanelSinglePress b in new[] { delayminus, delaypanel, delayplus })
+          if (b != null) { Vector3 q = b.transform.localPosition; q.y = AboveTop(i - 2, rx).y; b.transform.localPosition = q; }
+        continue;
+      }
+      col[i].transform.localPosition = AboveTop(i - 2, rx);
+    }
 
     // The other column lost its GLOW BRIGHTNESS button (now a slider): close that gap too.
     if (msaapanel != null) msaapanel.transform.localPosition = AboveTop(2, lx);
@@ -361,6 +378,53 @@ public class wirePanelComponentInterface : componentInterface {
     masterControl.WireMode m = masterControl.instance.WireSetting;
     wirepanel.label.text = "WIRES: " + (m == masterControl.WireMode.Curved ? "CURVED" : m == masterControl.WireMode.Straight ? "STRAIGHT" : "INVISIBLE");
     wirepanel.newColor(m == masterControl.WireMode.Invisible ? colorRed : colorGreen);
+  }
+
+  // how much later than measured this device's sound comes out (lines up multiplayer's beat)
+  void UpdateDelayLabel() {
+    if (delaypanel == null) return;
+    int ms = AudioLatency.DelayMs;
+    delaypanel.label.text = "AUDIO DELAY " + (ms > 0 ? "+" : "") + ms + " MS";
+    delaypanel.newColor(colorGreen);
+    if (delayminus != null) { delayminus.label.text = "-"; delayminus.newColor(colorGreen); }
+    if (delayplus != null) { delayplus.label.text = "+"; delayplus.newColor(colorGreen); }
+    if (calibratepanel != null) {
+      calibratepanel.label.text = AudioCalibration.Busy ? "CALIBRATING... (CANCEL)" : "CALIBRATE AUDIO DELAY";
+      calibratepanel.newColor(colorGreen);
+    }
+  }
+
+  // A narrow button: 'span' of 'slots' equal slots across the right column's button width,
+  // from slot 'first' (counting from the viewer's left). Squeezed sideways, its label
+  // unsqueezed and centred (as the room-code keypad's keys: NetCodeDialog.MakeButton).
+  uiPanelSinglePress CloneSlot(string name, int id, int row, int first, int span, int slots) {
+    uiPanelSinglePress u = CloneButton(name, id, row);
+    if (u == null) return null;
+    NetCodeDialog.MeasureButton(midipanel, out float w, out float cx);
+    Transform textT = midipanel.label != null ? midipanel.label.transform : null;
+    bool mirrored = textT != null && Vector3.Dot(textT.right, midipanel.transform.parent.right) < 0;
+    float slot = w / slots;
+    float sx = slot * span * .94f / w;
+    float left = 0.1665f + cx - w * .5f;
+    float centre = mirrored ? left + w - slot * (first + span * .5f) : left + slot * (first + span * .5f);
+    Vector3 s = u.transform.localScale;
+    u.transform.localScale = new Vector3(s.x * sx, s.y, s.z);
+    Vector3 p = u.transform.localPosition;
+    p.x = centre - cx * sx;
+    u.transform.localPosition = p;
+    if (u.label != null) {
+      Transform lt = u.label.transform;
+      Vector3 ls = lt.localScale;
+      lt.localScale = new Vector3(ls.x / sx, ls.y, ls.z);
+      u.label.anchor = TextAnchor.MiddleCenter;
+      u.label.alignment = TextAlignment.Center;
+      if (u.outline != null) {
+        Bounds lb = u.outline.localBounds;
+        Vector3 c = lt.parent.InverseTransformPoint(u.outline.transform.TransformPoint(lb.center));
+        lt.localPosition = new Vector3(c.x, c.y, lt.localPosition.z);
+      }
+    }
+    return u;
   }
 
   void UpdateMicLabel() {
@@ -591,6 +655,12 @@ public class wirePanelComponentInterface : componentInterface {
     } else if (ID == 22) {
       MicCapture.NextInput();
       UpdateMicLabel();
+    } else if (ID == 25 || ID == 26) {
+      AudioLatency.Nudge(ID == 26 ? AudioLatency.DelayStepMs : -AudioLatency.DelayStepMs);
+      UpdateDelayLabel();
+    } else if (ID == 24 || ID == 27) {
+      AudioCalibration.Toggle(); // (the value in the middle starts it too)
+      UpdateDelayLabel();
     } else if (ID == 21) {
       if (Time.unscaledTime < clearArmedUntil) {
         clearArmedUntil = 0;

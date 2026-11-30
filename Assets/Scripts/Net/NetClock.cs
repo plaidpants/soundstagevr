@@ -43,6 +43,23 @@ public struct NetTempoMsg : NetworkMessage {
 
 public class NetClock : MonoBehaviour {
   public static float sendInterval = .5f;
+
+  // (2026-11-30) The host's time now, for anything played in time (the beat, sampler and
+  // looper positions). Not NetworkTime.time: on a player that's the timeline used to
+  // smooth moving things, kept a buffer behind the host (66 ms and up, more when the
+  // host's messages arrive unevenly - a Quest's Wi-Fi), so a player lined its beat up
+  // with the host's of that long ago and played late. predictedTime is the host's time
+  // when a message sent now arrives; less half the round trip, it's the host's now. Until
+  // the first ping has corrected it (just after joining) it's way off: then the smoothing
+  // timeline plus its buffer, which is the host's now give or take its catching up.
+  public static double ServerNow {
+    get {
+      if (NetworkServer.active) return NetworkTime.localTime;
+      double timeline = NetworkTime.time + NetworkClient.bufferTime;
+      double predicted = NetworkTime.predictedTime - NetworkTime.rtt * .5;
+      return System.Math.Abs(predicted - timeline) < .5 ? predicted : timeline;
+    }
+  }
   public static double snapSeconds = .25;  // further off than this: jump (joining, a reset)
   public static double deadband = .002;    // closer than this: leave it
   public static double lfoMaxRate = .05;   // LFOs run up to 5% fast / slow to catch up
@@ -199,7 +216,8 @@ public class NetClock : MonoBehaviour {
       NetDevice d = o.GetComponentInParent<NetDevice>();
       if (d == null || d.netId == 0) continue;
       ids.Add(d.netId);
-      phases.Add(o._phase);
+      double heardPhase = o._phase - o.frequency * AudioLatency.OutputSeconds; // as heard here (2026-11-30)
+      phases.Add(heardPhase - System.Math.Floor(heardPhase));
       freqs.Add(o.frequency);
     }
     var sIds = new List<int>(); var sIdx = new List<int>(); var sAnchor = new List<double>(); var sCfg = new List<int>(); var sOff = new List<double>();
@@ -219,15 +237,27 @@ public class NetClock : MonoBehaviour {
       }
     }
     return new NetClockMsg {
-      time = NetworkTime.time,
+      time = ServerNow,
       bpm = masterControl.instance.bpm,
-      measure = masterControl.instance.MeasurePhaseSeconds,
+      measure = HeardPhase(out long heardCount),
       running = masterControl.instance.BeatRunning,
-      measureCount = masterControl.instance.measureCount,
+      measureCount = heardCount,
       seqIds = sIds.ToArray(), seqIndex = sIdx.ToArray(), seqAnchor = sAnchor.ToArray(), seqConfig = sCfg.ToArray(), seqOffset = sOff.ToArray(),
       arpIds = aIds.ToArray(), arpTick = aTick.ToArray(), arpState = aState.ToArray(), arpConfig = aCfg.ToArray(),
       lfoIds = ids.ToArray(), lfoPhase = phases.ToArray(), lfoFreq = freqs.ToArray()
     };
+  }
+
+  // (2026-11-30) where the beat is in what this device's speakers play now: the engine's
+  // measure minus its output delay (AudioLatency). Host and players line these up, so the
+  // music sounds together even when one device (a phone) puts out its sound much later.
+  static double HeardPhase(out long count) {
+    masterControl mc = masterControl.instance;
+    double period = mc.measurePeriod;
+    double p = mc.MeasurePhaseSeconds - AudioLatency.OutputSeconds;
+    count = mc.measureCount;
+    while (p < 0 && period > 0) { p += period; count--; }
+    return p;
   }
 
   static double Wrap(double x, double period) {
@@ -300,7 +330,7 @@ public class NetClock : MonoBehaviour {
   public static void Apply(NetClockMsg m) {
     masterControl mc = masterControl.instance;
     if (mc == null) return;
-    double elapsed = NetworkTime.time - m.time; // how long ago the host sampled it
+    double elapsed = ServerNow - m.time; // how long ago the host sampled it
     if (elapsed < 0) elapsed = 0;
 
     bool tempoSettling = Time.unscaledTime < ignoreHostBpmUntil;
@@ -316,10 +346,11 @@ public class NetClock : MonoBehaviour {
     double hostCycle = (m.measure + (m.running ? elapsed : 0)) / hostPeriod;
     hostCycle -= System.Math.Floor(hostCycle);
     double period = mc.measurePeriod;
-    double error = Wrap(hostCycle * period - mc.MeasurePhaseSeconds, period);
+    double heard = mc.MeasurePhaseSeconds - AudioLatency.OutputSeconds; // (HeardPhase, unwrapped)
+    double error = Wrap(hostCycle * period - heard, period);
     // measure count: take the host's (where it is now, whole measures)
     double hostAbs = m.measureCount + (m.measure + (m.running ? elapsed : 0)) / hostPeriod;
-    double myAbs = mc.measureCount + mc.MeasurePhaseSeconds / period;
+    double myAbs = mc.measureCount + heard / period;
     long fix = (long)System.Math.Round(hostAbs - myAbs);
     if (fix != 0) mc.AddMeasures(fix);
     ApplySequencers(m, fix == 0 && System.Math.Abs(error) < .03);
@@ -341,7 +372,8 @@ public class NetClock : MonoBehaviour {
       // its controls will bring it in line - correcting a different oscillator
       // would chop its wave up)
       if (o == null || !o.lfo || Mathf.Abs(o.frequency - m.lfoFreq[i]) > .02f * Mathf.Max(.01f, m.lfoFreq[i])) continue;
-      double target = m.lfoPhase[i] + m.lfoFreq[i] * elapsed;
+      // (the host's phase as heard there; ours runs ahead of what we hear by our output delay)
+      double target = m.lfoPhase[i] + m.lfoFreq[i] * (elapsed + AudioLatency.OutputSeconds);
       target -= System.Math.Floor(target);
       double err = Wrap(target - o._phase, 1.0);
       if (System.Math.Abs(err) / Mathf.Max(.0001f, o.frequency) > lfoSnapSeconds) {
