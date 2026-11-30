@@ -41,9 +41,24 @@ public class NetHand : MonoBehaviour {
   LineRenderer[] fingers;
 
   // With a headset runtime but no hand model from it (PC over Link without hand tracking
-  // over Link: the hand gets built but its mesh never comes), dots are used too.
+  // over Link: the hand gets built but its mesh never comes), dots are used too. A Quest 3
+  // whose own player is on controllers doesn't hand out the hand model either (a Quest 2
+  // does), so it's asked again every few seconds and the real hand comes back once it
+  // does (2026-11-30: a Quest 3 drew a Quest 2's hands as dots and lines).
   bool meshFailed;
-  float handBuiltAt;
+  float handBuiltAt, meshRetryAt;
+  int meshRetries; // rebuilds after the model came, at most 5 (if it comes but the hand still has no mesh)
+  static bool[] meshAvailable = new bool[2];
+
+  // can the runtime give the hand model now? (OVRMesh only asks once, in Awake)
+  bool MeshAvailableNow() {
+    int i = isLeft ? 0 : 1;
+    if (meshAvailable[i]) return true;
+    if (Time.unscaledTime < meshRetryAt) return false;
+    meshRetryAt = Time.unscaledTime + 3f;
+    meshAvailable[i] = OVRPlugin.GetMesh(isLeft ? OVRPlugin.MeshType.HandLeft : OVRPlugin.MeshType.HandRight, out _);
+    return meshAvailable[i];
+  }
   bool UseDots { get { return NoRuntime || meshFailed; } }
 
   bool HandMeshReady() {
@@ -92,7 +107,17 @@ public class NetHand : MonoBehaviour {
     if (!NoRuntime && !meshFailed && handObj != null && handTracking && Time.unscaledTime - handBuiltAt > 2f && !HandMeshReady()) {
       meshFailed = true;
       handObj.SetActive(false);
-      Debug.Log("[NetHand] no hand model from the headset runtime here (hand tracking over Link off?): drawing remote hands as dots");
+      meshRetryAt = Time.unscaledTime + 3f;
+      meshAvailable[isLeft ? 0 : 1] = false;
+      Debug.Log("[NetHand] no hand model from the headset runtime here (hand tracking over Link off, or this player on controllers?): drawing remote hands as dots until it comes");
+    }
+    if (meshFailed && !NoRuntime && handTracking && meshRetries < 5 && MeshAvailableNow()) { // it came: the real hand again
+      meshFailed = false;
+      meshRetries++;
+      if (handObj != null) Destroy(handObj);
+      handObj = null;
+      if (dotsObj != null) dotsObj.SetActive(false);
+      Debug.Log("[NetHand] the headset runtime has the hand model now: drawing the remote " + (isLeft ? "left" : "right") + " hand");
     }
     if (UseDots) {
       if (!handTracking && controllerObj == null) BuildController();
