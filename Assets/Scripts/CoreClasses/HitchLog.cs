@@ -14,6 +14,14 @@ public class HitchLog : MonoBehaviour {
   static int mainThread;
   float lastFrame;
   int logged;
+  // (2026-11-30) time spent paused (headset asleep) isn't a slow frame: taken off the
+  // frame that spans it, so only what resuming itself cost is left
+  float pausedAt = -1, asleep;
+  void OnApplicationPause(bool paused) {
+    float now = Time.realtimeSinceStartup;
+    if (paused) pausedAt = now;
+    else if (pausedAt >= 0) { asleep += now - pausedAt; pausedAt = -1; }
+  }
 
   [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
   static void Boot() {
@@ -37,12 +45,15 @@ public class HitchLog : MonoBehaviour {
 
   void Update() {
     float now = Time.realtimeSinceStartup;
-    float dt = now - lastFrame;
+    float dt = now - lastFrame - asleep;
+    float slept = asleep;
+    asleep = 0;
     lastFrame = now;
     if (dt < LogOver || Time.frameCount < 3 || logged >= MaxLogs) return;
     logged++;
     string before;
     lock (recent) before = string.Join(" | ", recent.ToArray());
-    Debug.Log("[Hitch] a frame took " + Mathf.RoundToInt(dt * 1000) + " ms at " + now.ToString("F1") + " s; logged just before: " + before);
+    Debug.Log("[Hitch] a frame took " + Mathf.RoundToInt(dt * 1000) + " ms at " + now.ToString("F1") + " s" +
+              (slept > 0 ? " (not counting " + slept.ToString("F0") + " s asleep)" : "") + "; logged just before: " + before);
   }
 }

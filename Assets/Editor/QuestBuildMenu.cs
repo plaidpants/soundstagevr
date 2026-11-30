@@ -74,7 +74,7 @@ public static class QuestBuildMenu {
     }
   }
 
-  static void Build(string path, BuildOptions options, string kind, string[] defines = null) {
+  static bool Build(string path, BuildOptions options, string kind, string[] defines = null) {
     Directory.CreateDirectory(Path.GetDirectoryName(path));
     bool oldBundle = EditorUserBuildSettings.buildAppBundle;
     EditorUserBuildSettings.buildAppBundle = false; // an APK, for the headset and for Meta
@@ -95,6 +95,7 @@ public static class QuestBuildMenu {
                    (s.result == BuildResult.Succeeded ? " (" + (s.totalSize / (1024 * 1024)) + " MB)" : "") +
                    ", " + s.totalErrors + " error(s), " + s.totalWarnings + " warning(s); signed with " + KeyDescription();
       if (s.result == BuildResult.Succeeded) Debug.Log(msg); else Debug.LogError(msg);
+      return s.result == BuildResult.Succeeded;
     } finally {
       EditorUserBuildSettings.buildAppBundle = oldBundle;
     }
@@ -129,11 +130,38 @@ public static class QuestBuildMenu {
           PlayerSettings.SetIl2CppCodeGeneration(target, Il2CppCodeGeneration.OptimizeSize);
           o = BuildOptions.Development | BuildOptions.AutoRunPlayer;
         }
-        Build(dev ? PhoneDevApk : PhoneApk, o, dev ? "phone dev" : "phone release", new[] { "SOUNDSTAGE_PHONE" });
+        bool ok = Build(dev ? PhoneDevApk : PhoneApk, o, dev ? "phone dev" : "phone release", new[] { "SOUNDSTAGE_PHONE" });
+        if (ok && !dev) ZipPhoneRelease();
       } finally {
         PlayerSettings.SetIl2CppCompilerConfiguration(target, oldConfig);
         PlayerSettings.SetIl2CppCodeGeneration(target, oldCodeGen);
       }
+    }
+  }
+
+  // (2026-11-30) the release goes out as a zip, not a bare .apk: SideQuest offers any .apk
+  // attached to a GitHub release to Quest users, and this one has no VR
+  static void ZipPhoneRelease() {
+    string zip = "BuildPhone/SoundStage-" + PlayerSettings.bundleVersion + "-android-phone.zip";
+    try {
+      if (File.Exists(zip)) File.Delete(zip);
+      using (var fs = new FileStream(zip, FileMode.CreateNew))
+      using (var archive = new System.IO.Compression.ZipArchive(fs, System.IO.Compression.ZipArchiveMode.Create)) {
+        var apk = archive.CreateEntry("SoundStage-" + PlayerSettings.bundleVersion + "-phone.apk", System.IO.Compression.CompressionLevel.NoCompression);
+        using (Stream to = apk.Open()) using (var from = File.OpenRead(PhoneApk)) from.CopyTo(to);
+        var readme = archive.CreateEntry("README.txt");
+        using (var w = new StreamWriter(readme.Open()))
+          w.Write("SoundStage " + PlayerSettings.bundleVersion + " for Android phones\r\n\r\n" +
+            "This is the phone version: touch controls, no VR. It is not for the Meta Quest -\r\n" +
+            "on a Quest, install SoundStage from the Meta store or the Quest APK.\r\n\r\n" +
+            "To install: copy the .apk to the phone and open it (allow installing apps from\r\n" +
+            "that source when asked), or with USB debugging on: adb install <the .apk>\r\n\r\n" +
+            "It installs as its own app (com.HardLightLabsLLC.SoundStagePhone).\r\n");
+      }
+      Debug.Log("[QuestBuild] phone release zipped: " + zip + " (" + (new FileInfo(zip).Length / (1024 * 1024)) + " MB)");
+      EditorUtility.RevealInFinder(zip);
+    } catch (System.Exception e) {
+      Debug.LogError("[QuestBuild] couldn't zip the phone release: " + e.Message);
     }
   }
 
