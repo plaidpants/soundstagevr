@@ -7,8 +7,9 @@ with other people in the same room or over the internet.
 
 SoundStage was created by Logan Olson and released as open source by Google in 2017; the
 original project is archived and no longer maintained. **This fork keeps it alive**:
-it's ported to Unity 2022.3 and runs on Meta Quest headsets and on Windows PCs, with
-new devices, multiplayer, hand tracking, passthrough and a desktop version.
+it's ported to Unity 2022.3 and runs on Meta Quest headsets, Windows PCs and Android
+phones, with new devices, multiplayer, hand tracking, passthrough, a desktop version and
+a touch version for phones.
 
 This is not an officially supported Google product.
 
@@ -26,6 +27,11 @@ Get the latest build from the [Releases](https://github.com/plaidpants/soundstag
   and the Meta Quest PC app running, it starts in VR; without a headset it starts in
   **desktop mode** (mouse and keyboard). Windows may warn that the app is unrecognised:
   *More info → Run anyway*.
+* **Android phone** — `SoundStage-<version>-android-phone.zip`: unzip it and install the
+  APK inside on the phone (open it on the phone and allow installing from that source, or
+  `adb install -r` it). This is the touch version, without VR: it is **not** for the
+  Quest. It installs as its own app beside any other SoundStage and joins multiplayer
+  sessions like any other player.
 
 ## What's in it
 
@@ -39,7 +45,8 @@ oscillator shows Hz and the nearest note).
 **Playing** — controllers or hand tracking (poke with your fingertips, drum with your
 hands), snap turn and stick movement, passthrough mixed reality with the glow over your
 real room, and 3D (spatial) audio: *3D AUDIO* in the settings panel switches it between
-off, speakers only and everything.
+off, speakers only and everything. The microphone device's input is picked with *MIC* in the
+settings panel; on the Quest it goes straight through Android's low-latency audio path.
 
 **Multiplayer** — set up in the settings panel (gear menu):
 * **MULTIPLAYER: LOCAL / INTERNET** picks the kind, **MULTIPLAYER: ON / OFF** starts and
@@ -52,8 +59,11 @@ off, speakers only and everything.
 * Each machine makes its own sound from the shared patch, so only a few KB/s cross the
   network. The microphone and camera stay local.
 
-*Local* — no accounts, no servers: put every headset (and the PC, if you like) on the
-same Wi-Fi and turn MULTIPLAYER ON. The first one hosts, the others find it and join.
+*Local* — no accounts, no servers: put every headset (and the PC or phones, if you like)
+on the same Wi-Fi and turn MULTIPLAYER ON. The first one hosts, the others find it and
+join, up to 8 players. Two that started hosting on their own find each other and merge
+into one session. If a PC is in the session it is first in line to take over as host,
+since it never goes to sleep.
 
 *Internet* — private rooms with a code:
 1. Set MULTIPLAYER: INTERNET and press MULTIPLAYER ON. The first time, read and agree to
@@ -119,10 +129,25 @@ streaming or recording software.
 
 Start `SoundStage.exe -novr` to run in desktop mode even when a headset is connected.
 
+**Phone controls**
+| | |
+|---|---|
+| Tap / drag | press and turn controls, move handles; a touch beside a small control still gets it; a jack with a plug in it gives you the plug |
+| Drag empty space | look around |
+| Two fingers | move; pinch to go forward / back, twist to turn |
+| Drag something to the screen edge | turn that way while holding it |
+| Double-tap a device | fly to it, face on |
+| MENU / COPY / DELETE | the menu, copy and delete |
+| MOTION | look around by turning the phone |
+| MAP | a map from above: tap near a device to fly to it, tap yourself to level the view |
+| WATCH | a camera device's broadcast, full screen |
+| Back twice | quit |
+
 **Your own samples** — on the PC use *IMPORT SOUND SAMPLES* in the desktop window's menu.
 On the Quest, copy `.wav`, `.ogg` or `.mp3` files into
 `Android/data/com.HardLightLabsLLC.SoundStage/files/SoundStage/Samples/Custom` (USB cable
-or SideQuest) and restart SoundStage; they appear in the library's *Custom* category.
+or SideQuest) and restart SoundStage; they appear in the library's *Custom* category. On a
+phone the folder is the same under `com.HardLightLabsLLC.SoundStagePhone`.
 
 **Saving** — patches are saved on the device: on the Quest under
 `Android/data/com.HardLightLabsLLC.SoundStage/files/SoundStage`, on the PC under
@@ -134,7 +159,7 @@ load and play as before.
 
 Please open an [issue](https://github.com/plaidpants/soundstagevr/issues) and attach the
 log if you can:
-* Quest: `adb logcat -s Unity` while it happens, or `adb logcat -d > log.txt` right after
+* Quest or phone: `adb logcat -s Unity` while it happens, or `adb logcat -d > log.txt` right after
 * PC: `%USERPROFILE%\AppData\LocalLow\Hard Light Labs LLC\SoundStage\Player.log`
 
 For multiplayer problems, logs from every machine in the session help most.
@@ -151,7 +176,9 @@ For multiplayer problems, logs from every machine in the session help most.
   for the Windows DLL, Android libraries prebuilt in `Assets/Plugins/Android`).
 * Quest: Android platform, Oculus XR plug-in on. PC: Windows platform; the Oculus XR
   plug-in on gives VR through the Meta runtime, and the build falls back to desktop mode
-  when there's no headset.
+  when there's no headset. Phone: *SoundStage > Build Phone (release)* builds the same
+  project without VR as its own app and zips it for release (the settings are changed
+  for the build and put back afterwards).
 * Multiplayer: every machine in a session needs a build of the same code — builds with
   different network messages don't see each other.
 * Internet multiplayer needs the project linked to a Unity Cloud project (Project Settings
