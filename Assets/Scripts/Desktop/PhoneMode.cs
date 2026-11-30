@@ -127,6 +127,7 @@ public class PhoneMode : MonoBehaviour {
   // A touch beside a small control: the nearest control within reachMM, as an offset
   // from the fingertip (kept for the whole touch, so a slider follows the finger).
   int handleTapsLogged;
+  int codeTapsLogged;
   int Reach(Vector2 p, DesktopMode dm, out Vector2 offset) {
     offset = Vector2.zero;
     int k = dm.PickKind(p);
@@ -257,6 +258,12 @@ public class PhoneMode : MonoBehaviour {
         if (kind == 1 && handleTapsLogged < 30) { // a handle: say what the tap went through (2026-11-30)
           handleTapsLogged++;
           Debug.Log("[PhoneMode] tap took a handle; under the finger: " + dm.DescribeHits(f.pos));
+        }
+        else if (NetCodeDialog.Typing && dm != null && codeTapsLogged < 40) { // the room-code keypad: every tap (2026-11-30)
+          codeTapsLogged++;
+          Debug.Log("[PhoneMode] code tap: " + (kind == 2 ? "a control" : kind == 1 ? "a handle" : "nothing (looks around)") +
+                    (reachOffset != Vector2.zero ? ", reached " + reachOffset.magnitude.ToString("F0") + " px off" : "") +
+                    "; under the finger: " + dm.DescribeHits(f.pos));
         }
         mode = control ? Mode.Interact : Mode.Look;
         pointerId = f.id;
