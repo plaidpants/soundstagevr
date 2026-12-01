@@ -124,6 +124,8 @@ the PC and every player can pick it on their devices' MIDI IN / MIDI OUT panels 
 with the PC's name). And it's the **broadcast camera**: its window shows the session for
 streaming or recording software.
 
+![Broadcasting a SoundStage session: players, the PC, MIDI, OBS and the stream](docs/broadcast-setup.svg)
+
 **Desktop mode controls**
 | | |
 |---|---|
