@@ -1,5 +1,7 @@
 # SoundStage VR
 
+<img width="320" height="180" alt="logo360" src="https://github.com/user-attachments/assets/87d4334b-4bd1-4b8d-9a31-e54111214d19" />
+
 SoundStage VR is a virtual reality music sandbox. Build your own instruments and studio
 out of oscillators, drum machines, sequencers, samplers, loopers, filters and mixers,
 patch them together with cables, and play them with your hands — alone, or together
