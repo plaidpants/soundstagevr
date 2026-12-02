@@ -92,6 +92,48 @@ public class signalGenerator : MonoBehaviour
         pullingThread = me;
         try { processBuffer(buffer, dspTime, channels); }
         finally { pullingThread = was; }
+        CheckHot(buffer);
+    }
+
+    // ---- "too hot" (2026-12) ----
+    // A cable whose signal goes past full scale (+-1) flickers red (omniPlug). Pitch
+    // signals (a keyboard or sequencer note above the root octave) are meant to go past 1,
+    // so those generators are left out.
+    static readonly System.Collections.Generic.HashSet<string> pitchTypes =
+        new System.Collections.Generic.HashSet<string> { "keyFrequencySignalGenerator", "scaleSeqSignalGenerator" };
+    int pitchKind; // 0 unknown, 1 audio, 2 pitch
+    long hotStamp; // Stopwatch time of the last buffer past full scale (audio thread)
+    // the last time anything anywhere ran too hot (the metronome's LED)
+    public static long lastHotAnywhere;
+
+    // a device that clips its own output (the gain device), or a speaker turned up past
+    // full scale, reports it here so the cable into it flickers too
+    public void MarkHot()
+    {
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+        hotStamp = now;
+        lastHotAnywhere = now;
+    }
+
+    void CheckHot(float[] buffer)
+    {
+        if (pitchKind == 0) pitchKind = pitchTypes.Contains(GetType().Name) ? 2 : 1;
+        if (pitchKind == 2) return;
+        for (int i = 0; i < buffer.Length; i++)
+        {
+            float v = buffer[i];
+            if (v > 1f || v < -1f) { MarkHot(); return; }
+        }
+    }
+
+    // went past full scale in the last quarter second
+    public bool HotRecently
+    {
+        get
+        {
+            long t = hotStamp;
+            return t != 0 && System.Diagnostics.Stopwatch.GetTimestamp() - t < System.Diagnostics.Stopwatch.Frequency / 4;
+        }
     }
 
     public virtual float[] getBuffer(double dspTime, int channels, int bufferLength, bool modFreq = false, float requestedFreq = 440f, float detuneAmount = 0)

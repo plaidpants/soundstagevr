@@ -38,6 +38,8 @@ public static class AudioLoadMonitor {
   public static volatile float maxLoad;     // worst fraction of the buffer budget used
   public static volatile float sumLoad;
   public static volatile int blocks;
+  // for the LED on the metronome (read and reset by its reader every frame)
+  public static volatile float uiMaxLoad;
 
   // Called by each speaker at the end of its callback with the ticks it used.
   public static void AddSpeakerTicks(long ticks, double dspTime) {
@@ -63,6 +65,29 @@ public class masterLimiter : MonoBehaviour {
   // stats (audio thread -> main thread)
   volatile float minGain = 1f;
   volatile int clippedSamples;
+  // for the LED on the metronome: the lowest limiter gain and any soft-clipping since the
+  // last read (ReadUi, main thread)
+  volatile float uiMinGain = 1f;
+  volatile int uiClipped;
+
+  // how hard the output is working, 0 (idle) .. 1 (overloaded or limiting hard), since the
+  // last call; for one reader (the metronome's LED)
+  public static float ReadUi() {
+    float load = AudioLoadMonitor.uiMaxLoad;
+    AudioLoadMonitor.uiMaxLoad = 0f;
+    float level = Mathf.Clamp01((load - .4f) / .6f); // DSP load: nothing below 40%, full at 100%
+    masterLimiter m = instance;
+    if (m != null) {
+      float db = -20f * Mathf.Log10(Mathf.Max(m.uiMinGain, 1e-4f)); // gain reduction, dB
+      if (db > .5f) level = Mathf.Max(level, Mathf.Clamp01(.4f + db / 10f)); // limiting: .4 at 0.5 dB, full at 6 dB
+      if (m.uiClipped > 0) level = 1f;
+      m.uiMinGain = 1f; m.uiClipped = 0;
+    }
+    // any cable running too hot in the last half second lights it as well
+    long hot = signalGenerator.lastHotAnywhere;
+    if (hot != 0 && Stopwatch.GetTimestamp() - hot < Stopwatch.Frequency / 2) level = Mathf.Max(level, .85f);
+    return level;
+  }
   float logTimer;
 
   [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -88,6 +113,7 @@ public class masterLimiter : MonoBehaviour {
     float load = (float)((double)AudioLoadMonitor.ticksThisBlock / Stopwatch.Frequency / budgetSec);
     AudioLoadMonitor.ticksThisBlock = 0;
     if (load > AudioLoadMonitor.maxLoad) AudioLoadMonitor.maxLoad = load;
+    if (load > AudioLoadMonitor.uiMaxLoad) AudioLoadMonitor.uiMaxLoad = load;
     AudioLoadMonitor.sumLoad += load;
     AudioLoadMonitor.blocks++;
 
@@ -125,6 +151,8 @@ public class masterLimiter : MonoBehaviour {
     gain = g;
     minGain = mg;
     clippedSamples += clipped;
+    if (mg < uiMinGain) uiMinGain = mg;
+    if (clipped > 0) uiClipped += clipped;
   }
 
   void Update() {

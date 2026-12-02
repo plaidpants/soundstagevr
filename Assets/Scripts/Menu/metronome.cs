@@ -26,6 +26,45 @@ public class metronome : componentInterface {
   public Transform rod;
   public TextMesh txt;
 
+  // ---- output load LED (2026-12) ----
+  // A small red light beside the BPM number: dim when the sound output has room, brighter
+  // as the audio thread fills up or the master limiter turns the mix down, full and
+  // flickering when it has to clip. See masterLimiter.ReadUi.
+  public Vector3 ledOffset = new Vector3(.045f, 0, 0); // from the BPM text, in metres along its own axes
+  public float ledSize = .016f;
+  Renderer led;
+  MaterialPropertyBlock ledBlock;
+  float ledLevel, ledHoldUntil;
+
+  void MakeLed() {
+    GameObject g = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+    g.name = "loadLED";
+    Destroy(g.GetComponent<Collider>());
+    g.transform.SetParent(txt.transform.parent, false);
+    g.transform.position = txt.transform.position + txt.transform.rotation * ledOffset;
+    g.transform.rotation = txt.transform.rotation;
+    Vector3 ps = g.transform.parent.lossyScale;
+    g.transform.localScale = new Vector3(ledSize / Mathf.Max(ps.x, 1e-4f), ledSize / Mathf.Max(ps.y, 1e-4f), ledSize / Mathf.Max(ps.z, 1e-4f));
+    led = g.GetComponent<Renderer>();
+    led.sharedMaterial = new Material(Shader.Find("Sprites/Default"));
+    led.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+    led.receiveShadows = false;
+    ledBlock = new MaterialPropertyBlock();
+  }
+
+  void UpdateLed() {
+    if (led == null) { if (txt == null) return; MakeLed(); }
+    float target = masterLimiter.ReadUi();
+    // quick to light up, held for 0.6 s, then a slow fade, so even a short peak is seen
+    if (target >= ledLevel) { ledLevel = target; if (target > .3f) ledHoldUntil = Time.unscaledTime + .6f; }
+    else if (Time.unscaledTime > ledHoldUntil) ledLevel = Mathf.MoveTowards(ledLevel, target, Time.unscaledDeltaTime * .8f);
+    // dark red when idle, full red when working hard, so it reads with the glow off too
+    float v = ledLevel;
+    if (ledLevel > .95f) v *= Random.Range(.75f, 1f); // clipping: flicker
+    ledBlock.SetColor("_Color", new Color(.14f + .86f * v, .02f + .12f * v, .02f + .08f * v, 1f));
+    led.SetPropertyBlock(ledBlock);
+  }
+
   void Awake() {
     bpmDial = GetComponentInChildren<dial>();
   }
@@ -59,6 +98,7 @@ public class metronome : componentInterface {
 
   bool rodDir = false;
   void Update() {
+    UpdateLed();
     float cyc = Mathf.Repeat(masterControl.instance.curCycle * 4, 1);
 
     if (cyc < 0.5f) {

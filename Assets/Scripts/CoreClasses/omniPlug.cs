@@ -89,6 +89,7 @@ public class omniPlug : manipObject {
   public void setLineColor(Color c) {
     cordColor = c;
     lr.material.SetColor("_TintColor", c);
+    tintBeforeHot = c;
   }
 
   public void Activate(omniPlug siblingPlug, omniJack jackIn, Vector3[] tempPath, Color tempColor) {
@@ -217,6 +218,31 @@ public class omniPlug : manipObject {
     flowVal = Mathf.Repeat(flowVal - Time.deltaTime, 1);
     lr.material.mainTextureOffset = new Vector2(flowVal, 0);
     lr.material.SetFloat("_EmissionGain", .6f);
+    HotFlicker();
+  }
+
+  // (2026-12) a cable whose signal goes past full scale flickers red (signalGenerator.HotRecently)
+  bool showingHot;
+  Color tintBeforeHot;
+  void HotFlicker() {
+    signalGenerator src = SourceSignal();
+    bool hot = src != null && src.HotRecently;
+    if (hot) {
+      if (!showingHot) tintBeforeHot = lr.material.GetColor("_TintColor");
+      float f = Random.Range(.35f, 1f);
+      lr.material.SetColor("_TintColor", new Color(f, f * .05f, f * .03f, tintBeforeHot.a));
+      showingHot = true;
+    } else if (showingHot) {
+      lr.material.SetColor("_TintColor", tintBeforeHot);
+      showingHot = false;
+    }
+  }
+
+  // the device sending into this cable: whichever end is in an output jack
+  signalGenerator SourceSignal() {
+    if (connected != null && connected.outgoing) return connected.homesignal;
+    if (otherPlug != null && otherPlug.connected != null && otherPlug.connected.outgoing) return otherPlug.connected.homesignal;
+    return null;
   }
 
   Transform closestJack;

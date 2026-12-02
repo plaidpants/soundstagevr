@@ -29,11 +29,17 @@ public class gainSignalGenerator : signalGenerator {
 
     if (incoming != null) incoming.Pull(buffer, dspTime, channels);
 
+    bool clipped = false;
     for(int n = 0; n < buffer.Length; n++) 
     {
       fader = Mathf.Clamp01(fader + ( (!active || incoming == null) ? -0.005f : 0.005f)); // fade out or in
-      buffer[n] = Mathf.Clamp(buffer[n] * amp, -1f, 1f) * fader;
+      float v = buffer[n] * amp;
+      if (v > 1f || v < -1f) { clipped = true; v = v > 0 ? 1f : -1f; }
+      buffer[n] = v * fader;
     }
+    // (2026-12) the gain clips at full scale, so its output never goes past 1: say so, and
+    // its output cable flickers red (signalGenerator.MarkHot)
+    if (clipped && fader > 0) MarkHot();
 
   }
 }

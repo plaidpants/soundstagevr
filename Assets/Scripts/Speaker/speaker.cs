@@ -38,6 +38,13 @@ public class speaker : MonoBehaviour {
       for (int n = 0; n < buffer.Length; n += 2) buffer[n] = buffer[n + 1];
     }
     if (volume != 1) MultiplyArrayBySingleValue(buffer, buffer.Length, volume);
+    // (2026-12) a speaker scaled up past full scale: the cable into it flickers red
+    if (volume > 1) {
+      for (int n = 0; n < buffer.Length; n++) {
+        float v = buffer[n];
+        if (v > 1f || v < -1f) { inc.MarkHot(); break; }
+      }
+    }
     // report this speaker's DSP time to the load monitor (see masterLimiter.cs)
     AudioLoadMonitor.AddSpeakerTicks(System.Diagnostics.Stopwatch.GetTimestamp() - start, dspTime);
   }
