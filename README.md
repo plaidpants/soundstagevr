@@ -44,6 +44,12 @@ control cube, ADSR, gain, glide, filter, reverb, gate, splitter, mixer, speakers
 microphone, camera, MIDI in / out, and more. Hold a dial to see its value (the
 oscillator shows Hz and the nearest note).
 
+<img width="320" height="180" alt="BuildWindows Screenshot 2026 11 19 - 16 45 42 14" src="https://github.com/user-attachments/assets/80bb3953-13d4-4ab4-a48c-6047ad9cf64f" />
+<img width="320" height="180" alt="BuildWindows Screenshot 2026 11 19 - 10 18 00 42" src="https://github.com/user-attachments/assets/5e65b376-c32a-428e-8057-deb2abedd388" />
+<img width="320" height="180" alt="BuildWindows Screenshot 2026 11 19 - 10 17 28 82" src="https://github.com/user-attachments/assets/adfb4697-fc68-4e63-8dbb-1baabdc33075" />
+<img width="320" height="180" alt="BuildWindows Screenshot 2026 11 19 - 10 16 13 28" src="https://github.com/user-attachments/assets/899be066-b240-4a16-be5c-5472f8ae54e1" />
+<img width="320" height="180" alt="BuildWindows Screenshot 2026 11 19 - 10 14 18 64" src="https://github.com/user-attachments/assets/dc16ad5d-b748-4b28-acd0-2ca063570403" />
+
 **Playing** — controllers or hand tracking (poke with your fingertips, drum with your
 hands), snap turn and stick movement, passthrough mixed reality with the glow over your
 real room, and 3D (spatial) audio: *3D AUDIO* in the settings panel switches it between
