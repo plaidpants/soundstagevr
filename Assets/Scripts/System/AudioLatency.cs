@@ -38,8 +38,11 @@ public static class AudioLatency {
   static int delayMs;
   // How much later a Quest's sound comes out than Android says, by model (what CALIBRATE
   // measured): a Quest 3 85 ms to the speaker against Android and Unity's 29, so +55; a
-  // Quest 2 0. (A phone measured 121 against its 130, -10.) Other models start at 0, as do
-  // phones and PCs, until calibrated or set by hand.
+  // Quest 2 0; a Quest 3S also +55 (2026-12-03). (A phone measured 121 against its 130, -10.)
+  // The Meta plugin in the project has no Quest 3S entry, so a standalone headset newer
+  // than the Quest 3 (a type number above Meta_Quest_3, below the Link ones) gets the
+  // Quest 3's figure too. Other models start at 0, as do phones and PCs, until calibrated
+  // or set by hand.
   public const int Quest3DelayMs = 55;
   // ", headset Meta_Quest_3" on a Quest (for the log), else ""
   static string Headset {
@@ -56,6 +59,8 @@ public static class AudioLatency {
       try {
         var h = OVRPlugin.GetSystemHeadsetType();
         if (h == OVRPlugin.SystemHeadset.Meta_Quest_3) return Quest3DelayMs;
+        int n = (int)h;
+        if (n > (int)OVRPlugin.SystemHeadset.Meta_Quest_3 && n < (int)OVRPlugin.SystemHeadset.Rift_DK1) return Quest3DelayMs; // Quest 3S and newer
       } catch (System.Exception) { }
 #endif
       return 0;

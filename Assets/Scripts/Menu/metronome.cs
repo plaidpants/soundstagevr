@@ -58,10 +58,10 @@ public class metronome : componentInterface {
     // quick to light up, held for 0.6 s, then a slow fade, so even a short peak is seen
     if (target >= ledLevel) { ledLevel = target; if (target > .3f) ledHoldUntil = Time.unscaledTime + .6f; }
     else if (Time.unscaledTime > ledHoldUntil) ledLevel = Mathf.MoveTowards(ledLevel, target, Time.unscaledDeltaTime * .8f);
-    // dark red when idle, full red when working hard, so it reads with the glow off too
+    // nearly black when idle, full red when working hard, so it reads with the glow off too
     float v = ledLevel;
     if (ledLevel > .95f) v *= Random.Range(.75f, 1f); // clipping: flicker
-    ledBlock.SetColor("_Color", new Color(.14f + .86f * v, .02f + .12f * v, .02f + .08f * v, 1f));
+    ledBlock.SetColor("_Color", new Color(.035f + .965f * v, .004f + .136f * v, .004f + .096f * v, 1f));
     led.SetPropertyBlock(ledBlock);
   }
 
