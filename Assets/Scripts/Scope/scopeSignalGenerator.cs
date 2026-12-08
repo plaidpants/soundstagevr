@@ -8,7 +8,8 @@
 using UnityEngine;
 
 public class scopeSignalGenerator : signalGenerator {
-  public signalGenerator incoming, trigger; // trigger: the TRIG jack (2026-11-27)
+  public signalGenerator incoming;
+  public new signalGenerator trigger; // the TRIG jack (2026-11-27); hides signalGenerator.trigger(int) on purpose
   public scopeViz viz;
   float[] _scratch_trig; // reused audio-thread scratch (see AudioBufferPool)
 
