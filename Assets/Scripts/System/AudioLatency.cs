@@ -61,10 +61,10 @@ public static class AudioLatency {
 #if UNITY_ANDROID && !UNITY_EDITOR
       try {
         var h = OVRPlugin.GetSystemHeadsetType();
-        if (h == OVRPlugin.SystemHeadset.Meta_Quest_3) return Quest3DelayMs;
-        // (2026-12-08) Listed by its own name in the manifest, a Quest 3S runs as itself, and
-        // the Meta plugin in the project, which predates it, calls it Oculus_Quest_2; the
-        // product name ("Meta Quest 3S") is right, so go by that for the Quest 3 family.
+        if (h == OVRPlugin.SystemHeadset.Meta_Quest_3 || h == OVRPlugin.SystemHeadset.Meta_Quest_3S) return Quest3DelayMs;
+        // (2026-12-08) The old Oculus Integration (OVRPlugin 1.89) predated the 3S and called
+        // it Oculus_Quest_2, with product name "Meta Quest 3S"; Meta XR Core SDK 201 names it
+        // Meta_Quest_3S (product name just "Meta Quest"). Both kept in case of an older plugin.
         string product = OVRPlugin.productName ?? "";
         if (product.IndexOf("Quest 3", System.StringComparison.OrdinalIgnoreCase) >= 0) return Quest3DelayMs;
         int n = (int)h;

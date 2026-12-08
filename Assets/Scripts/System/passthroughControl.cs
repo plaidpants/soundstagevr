@@ -76,9 +76,8 @@ public class passthroughControl : MonoBehaviour {
       if (OVRManager.instance != null) OVRManager.instance.isInsightPassthroughEnabled = true;
       if (layer == null && rig != null) {
         layer = rig.gameObject.AddComponent<OVRPassthroughLayer>();
-        layer.projectionSurfaceType = OVRPassthroughLayer.ProjectionSurfaceType.Reconstructed;
-        layer.overlayType = OVROverlay.OverlayType.Underlay;
-        layer.compositionDepth = 0;
+        // (its defaults are what we want: reconstructed, underlay, depth 0; setting them is
+        // deprecated in Meta XR Core SDK 201)
       }
     }
     // Off: the layer component is disabled first (destroys the compositor layer), and the

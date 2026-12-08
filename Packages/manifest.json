@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "com.meta.xr.sdk.core": "201.0.0",
     "com.unity.ai.navigation": "1.1.7",
     "com.unity.collab-proxy": "2.7.1",
     "com.unity.ext.nunit": "1.0.6",
@@ -7,14 +8,6 @@
     "com.unity.ide.visualstudio": "2.0.29",
     "com.unity.ide.vscode": "1.2.5",
     "com.unity.mobile.android-logcat": "1.4.7",
-    "com.unity.nuget.newtonsoft-json": "3.2.2",
-    "com.unity.services.multiplayer": "2.2.3",
-    "com.unity.test-framework": "1.1.33",
-    "com.unity.textmeshpro": "3.0.9",
-    "com.unity.timeline": "1.7.7",
-    "com.unity.ugui": "2.0.0",
-    "com.unity.xr.management": "4.6.1",
-    "com.unity.xr.oculus": "4.5.6",
     "com.unity.modules.ai": "1.0.0",
     "com.unity.modules.androidjni": "1.0.0",
     "com.unity.modules.animation": "1.0.0",
@@ -45,6 +38,24 @@
     "com.unity.modules.video": "1.0.0",
     "com.unity.modules.vr": "1.0.0",
     "com.unity.modules.wind": "1.0.0",
-    "com.unity.modules.xr": "1.0.0"
-  }
+    "com.unity.modules.xr": "1.0.0",
+    "com.unity.nuget.newtonsoft-json": "3.2.2",
+    "com.unity.services.multiplayer": "2.2.3",
+    "com.unity.test-framework": "1.1.33",
+    "com.unity.textmeshpro": "3.0.9",
+    "com.unity.timeline": "1.7.7",
+    "com.unity.toolchain.win-x86_64-linux-x86_64": "2.0.11",
+    "com.unity.ugui": "2.0.0",
+    "com.unity.xr.management": "4.6.1",
+    "com.unity.xr.oculus": "4.5.6"
+  },
+  "scopedRegistries": [
+    {
+      "name": "Meta",
+      "url": "https://npm.developer.oculus.com",
+      "scopes": [
+        "com.meta.xr"
+      ]
+    }
+  ]
 }

@@ -117,8 +117,9 @@ public class QuestPerformanceSetup : MonoBehaviour {
 
   static void ApplyMsaa() {
     int samples = Msaa;
-    // OVRManager otherwise resets MSAA to the headset's recommended 4x every frame.
-    if (OVRManager.instance != null) OVRManager.instance.useRecommendedMSAALevel = false;
+    // (The old Oculus Integration's OVRManager reset MSAA to the headset's recommended 4x
+    // every frame unless useRecommendedMSAALevel was turned off; Meta XR Core SDK 201
+    // no longer has that setting.)
     QualitySettings.antiAliasing = samples;
     Camera main = Camera.main;
     if (main != null) main.allowMSAA = samples > 0;
