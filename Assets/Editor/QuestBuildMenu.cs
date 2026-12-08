@@ -78,6 +78,7 @@ public static class QuestBuildMenu {
     Directory.CreateDirectory(Path.GetDirectoryName(path));
     bool oldBundle = EditorUserBuildSettings.buildAppBundle;
     EditorUserBuildSettings.buildAppBundle = false; // an APK, for the headset and for Meta
+    CheckTextureFormat();
     try {
       var bpo = new BuildPlayerOptions {
         scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
@@ -93,7 +94,8 @@ public static class QuestBuildMenu {
       BuildSummary s = r.summary;
       string msg = "[QuestBuild] " + kind + " build " + s.result + " in " + secs.ToString("F0") + " s: " + path +
                    (s.result == BuildResult.Succeeded ? " (" + (s.totalSize / (1024 * 1024)) + " MB)" : "") +
-                   ", " + s.totalErrors + " error(s), " + s.totalWarnings + " warning(s); signed with " + KeyDescription();
+                   ", " + s.totalErrors + " error(s), " + s.totalWarnings + " warning(s); textures " +
+                   TextureFormat() + "; signed with " + KeyDescription();
       if (s.result == BuildResult.Succeeded) Debug.Log(msg); else Debug.LogError(msg);
       return s.result == BuildResult.Succeeded;
     } finally {
@@ -163,6 +165,42 @@ public static class QuestBuildMenu {
     } catch (System.Exception e) {
       Debug.LogError("[QuestBuild] couldn't zip the phone release: " + e.Message);
     }
+  }
+
+  // (2026-12-08) textures go into every Android build (Quest and phone) as ASTC instead of
+  // the ETC2 default: Meta's recommended format, supported by every Quest and any recent
+  // phone, sharper on the skybox gradients and about half the size for textures with
+  // alpha. It's set in Player Settings > Android > Other Settings > Texture compression
+  // formats (ProjectSettings.asset, so it's in git). The old Build Settings > Texture
+  // Compression switch is ignored when set from a script in 2022.3, but a value picked
+  // there by hand would override Player Settings, so both are checked before a build.
+  static readonly string[] formatNames = { "Unknown", "ETC", "ETC2", "ASTC", "PVRTC", "DXTC", "BPTC", "DXTC_RGTC" };
+
+  static string TextureFormat() {
+    if (EditorUserBuildSettings.androidBuildSubtarget != MobileTextureSubtarget.Generic)
+      return EditorUserBuildSettings.androidBuildSubtarget + " (Build Settings override)";
+    try {
+      Object[] ps = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset");
+      if (ps == null || ps.Length == 0) return "unknown";
+      SerializedProperty list = new SerializedObject(ps[0]).FindProperty("m_BuildTargetDefaultTextureCompressionFormat");
+      if (list == null) return "unknown";
+      for (int i = 0; i < list.arraySize; i++) {
+        SerializedProperty e = list.GetArrayElementAtIndex(i);
+        SerializedProperty t = e.FindPropertyRelative("m_BuildTarget"), f = e.FindPropertyRelative("m_Format");
+        if (t != null && f != null && t.stringValue == "Android")
+          return f.intValue >= 0 && f.intValue < formatNames.Length ? formatNames[f.intValue] : "format " + f.intValue;
+      }
+      return "ETC2 (default)";
+    } catch (System.Exception ex) {
+      return "unknown (" + ex.Message + ")";
+    }
+  }
+
+  static void CheckTextureFormat() {
+    string f = TextureFormat();
+    if (f != "ASTC")
+      Debug.LogWarning("[QuestBuild] textures will be " + f + ", not ASTC: set Player Settings > Android > Other Settings > " +
+                       "Texture compression formats to ASTC (and File > Build Settings > Texture Compression to Use Player Settings)");
   }
 
   static bool OnAndroid() {

@@ -17,7 +17,8 @@
 // Creates itself automatically after the first scene loads, so nothing needs to be
 // added to main.unity. Applies:
 //   * Fixed foveated rendering (dynamic, up to High)
-//   * An explicit display refresh rate
+//   * The display refresh rate chosen in the settings panel (72 / 80 / 90 / 120 Hz)
+//   * Dynamic resolution, if turned on in the settings panel
 //   * Sustained CPU/GPU performance-level hints
 // and re-applies them when the app regains focus, since the runtime can reset them.
 //
@@ -26,12 +27,55 @@
 // the bloom is replaced.
 
 using UnityEngine;
+using UnityEngine.XR;
 
 public class QuestPerformanceSetup : MonoBehaviour {
 
-  // 72 Hz gives the most frame-time headroom (13.9 ms). Raise to 90 once the
-  // app holds frame rate comfortably; the request is ignored if unsupported.
-  public static float targetRefreshRate = 72f;
+  // Frame rate and dynamic resolution (settings panel, 2026-12-08). 72 Hz gives the most
+  // frame-time headroom (13.9 ms); 90 or 120 are smoother but leave 11.1 / 8.3 ms. With
+  // dynamic resolution on (AUTO), the render resolution steps down (to 0.7) when the GPU
+  // can't keep up at the chosen rate, and back up (to 1.2, about the panel's native
+  // resolution) when it has room to spare: see ApplyDynamicResolution.
+  public static readonly float[] refreshRates = { 72f, 80f, 90f, 120f };
+
+  // Only on a headset: the phone and the PC have no refresh rate or eye textures to set.
+  public static bool Available {
+    get { return Application.platform == RuntimePlatform.Android && !Phone.Active && OVRManager.isHmdPresent; }
+  }
+
+  public static float RefreshRate {
+    get { return PlayerPrefs.GetFloat("refreshRate", 72f); }
+  }
+
+  // The rates this headset offers (the Quest 2 lists 120 only with its experimental
+  // setting on), from 72 up
+  public static float[] SupportedRates() {
+    float[] avail = OVRPlugin.systemDisplayFrequenciesAvailable;
+    if (avail == null || avail.Length == 0) return new[] { 72f };
+    var list = new System.Collections.Generic.List<float>();
+    foreach (float r in refreshRates)
+      foreach (float a in avail)
+        if (Mathf.Abs(a - r) < .5f) { list.Add(r); break; }
+    if (list.Count == 0) list.Add(72f);
+    return list.ToArray();
+  }
+
+  public static void CycleRefreshRate() {
+    float[] rates = SupportedRates();
+    int cur = -1;
+    for (int i = 0; i < rates.Length; i++) if (Mathf.Abs(rates[i] - RefreshRate) < .5f) cur = i;
+    PlayerPrefs.SetFloat("refreshRate", rates[(cur + 1) % rates.Length]);
+    ApplyRefreshRate();
+  }
+
+  public static bool DynamicResolution {
+    get { return PlayerPrefs.GetInt("dynamicResolution", 1) == 1; } // AUTO by default (2026-12-08)
+  }
+
+  public static void ToggleDynamicResolution() {
+    PlayerPrefs.SetInt("dynamicResolution", DynamicResolution ? 0 : 1);
+    ApplyDynamicResolution();
+  }
 
   public static OVRManager.FoveatedRenderingLevel foveationLevel = OVRManager.FoveatedRenderingLevel.High;
   public static bool dynamicFoveation = true;
@@ -75,15 +119,8 @@ public class QuestPerformanceSetup : MonoBehaviour {
       OVRManager.useDynamicFoveatedRendering = dynamicFoveation;
     }
 
-    float[] rates = OVRPlugin.systemDisplayFrequenciesAvailable;
-    if (rates != null) {
-      for (int i = 0; i < rates.Length; i++) {
-        if (Mathf.Approximately(rates[i], targetRefreshRate)) {
-          OVRPlugin.systemDisplayFrequency = targetRefreshRate;
-          break;
-        }
-      }
-    }
+    ApplyRefreshRate();
+    ApplyDynamicResolution();
 
     ApplyMsaa();
 
@@ -94,6 +131,121 @@ public class QuestPerformanceSetup : MonoBehaviour {
               " refresh=" + OVRPlugin.systemDisplayFrequency + " cpu=" + cpuLevel + " gpu=" + gpuLevel + " api=" + SystemInfo.graphicsDeviceType +
               " R11G11B10 target=" + SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.RGB111110Float) +
               " tier=" + Graphics.activeTier);
+  }
+
+  static void ApplyRefreshRate() {
+    if (!OVRManager.isHmdPresent) return;
+    float want = RefreshRate;
+    foreach (float r in SupportedRates()) {
+      if (Mathf.Abs(r - want) < .5f) {
+        OVRPlugin.systemDisplayFrequency = r;
+        Debug.Log("[QuestPerformanceSetup] refresh rate " + r + " Hz requested");
+        return;
+      }
+    }
+    Debug.Log("[QuestPerformanceSetup] refresh rate " + want + " Hz isn't offered by this headset: staying at " + OVRPlugin.systemDisplayFrequency);
+  }
+
+  // (2026-12-08, second try) Meta's dynamic resolution only renders into part of the eye
+  // texture (XRSettings.renderViewportScale), and the glow bloom (OnRenderImage) reads and
+  // writes the whole texture, so the picture slid into a corner. So AUTO is our own,
+  // slower version: it changes the eye textures' size (eyeTextureResolutionScale), which
+  // the bloom follows, one step at a time - down when the GPU is the bottleneck at the
+  // chosen frame rate, up again when it has room. Each step reallocates the eye textures
+  // (one slightly long frame), so it changes at most every 2 s.
+  static readonly float[] scaleSteps = { .7f, .8f, .9f, 1f, 1.1f, 1.2f };
+  static int scaleStep = 3; // 1.0
+
+  static void ApplyDynamicResolution() {
+    OVRManager m = OVRManager.instance;
+    if (m == null || !OVRManager.isHmdPresent) return;
+    if (m.enableDynamicResolution) m.enableDynamicResolution = false; // (never Meta's: see above)
+    if (XRSettings.renderViewportScale != 1f) XRSettings.renderViewportScale = 1f;
+    if (!DynamicResolution) scaleStep = 3;
+    SetScale(scaleSteps[scaleStep], DynamicResolution ? "dynamic resolution on" : "dynamic resolution off");
+  }
+
+  static void SetScale(float scale, string why) {
+    if (Mathf.Approximately(XRSettings.eyeTextureResolutionScale, scale)) return;
+    XRSettings.eyeTextureResolutionScale = scale;
+    Debug.Log("[QuestPerformanceSetup] render scale " + scale.ToString("F1") + " (" + why + ")");
+  }
+
+  // The app's CPU and GPU time per frame from the runtime, in ms (null if not offered)
+  static float? Ms(OVRPlugin.PerfMetrics metric) {
+    float? v = OVRPlugin.GetPerfMetricsFloat(metric);
+    if (v == null) return null;
+    return v.Value < 1f ? v.Value * 1000f : v.Value; // (seconds on some runtimes)
+  }
+
+  // Every 2 s: the AUTO resolution decision. Every 15 s: the log line, with the frame rate
+  // reached, slow frames, the render scale range, and the CPU and GPU time per frame (the
+  // budget is 1000 / Hz: 13.9 ms at 72, 11.1 at 90, 8.3 at 120), which tells whether a
+  // missed frame rate is the GPU (resolution helps) or the CPU (it doesn't).
+  float statsAt, minScale = 9, maxScale, cpuSum, gpuSum, cpuMax, gpuMax;
+  int statsFrames, slowFrames, timedFrames;
+  float stepAt;
+  int stepFrames, stepSlow, roomyWindows;
+  float stepGpuSum; int stepGpuN;
+
+  void Update() {
+    if (!OVRManager.isHmdPresent) return;
+    float hz = OVRPlugin.systemDisplayFrequency;
+    bool slow = hz > 0 && Time.unscaledDeltaTime > 1.5f / hz;
+    statsFrames++; stepFrames++;
+    if (slow) { slowFrames++; stepSlow++; }
+    float sc = XRSettings.eyeTextureResolutionScale * XRSettings.renderViewportScale;
+    minScale = Mathf.Min(minScale, sc);
+    maxScale = Mathf.Max(maxScale, sc);
+    if ((Time.frameCount & 7) == 0) { // the metrics every 8th frame
+      float? cpu = Ms(OVRPlugin.PerfMetrics.App_CpuTime_Float), gpu = Ms(OVRPlugin.PerfMetrics.App_GpuTime_Float);
+      if (cpu != null && gpu != null) {
+        timedFrames++;
+        cpuSum += cpu.Value; gpuSum += gpu.Value;
+        cpuMax = Mathf.Max(cpuMax, cpu.Value); gpuMax = Mathf.Max(gpuMax, gpu.Value);
+        stepGpuSum += gpu.Value; stepGpuN++;
+      }
+    }
+
+    if (Time.unscaledTime >= stepAt) {
+      if (stepAt > 0 && DynamicResolution && hz > 0) AutoStep(hz);
+      stepAt = Time.unscaledTime + 2f;
+      stepFrames = stepSlow = 0; stepGpuSum = 0; stepGpuN = 0;
+    }
+
+    if (Time.unscaledTime < statsAt) return;
+    if (statsAt > 0)
+      Debug.Log("[QuestPerformanceSetup] " + (statsFrames / 15f).ToString("F1") + " fps at " + hz + " Hz, " + slowFrames +
+                " slow frame(s); render scale " + minScale.ToString("F2") + "-" + maxScale.ToString("F2") +
+                (DynamicResolution ? " (auto)" : " (fixed)") +
+                (timedFrames > 0 ? "; cpu " + (cpuSum / timedFrames).ToString("F1") + " ms (max " + cpuMax.ToString("F1") +
+                 "), gpu " + (gpuSum / timedFrames).ToString("F1") + " ms (max " + gpuMax.ToString("F1") + ")" : "; no cpu/gpu times") +
+                (OVRPlugin.gpuUtilSupported ? ", gpu util " + (OVRPlugin.gpuUtilLevel * 100).ToString("F0") + "%" : "") +
+                ", budget " + (1000f / Mathf.Max(1f, hz)).ToString("F1") + " ms");
+    statsAt = Time.unscaledTime + 15f;
+    statsFrames = slowFrames = timedFrames = 0;
+    minScale = 9; maxScale = 0; cpuSum = gpuSum = cpuMax = gpuMax = 0;
+  }
+
+  void AutoStep(float hz) {
+    float budget = 1000f / hz;
+    float gpu = stepGpuN > 0 ? stepGpuSum / stepGpuN : -1;
+    bool missing = stepSlow > stepFrames / 20; // more than 5% of frames late
+    bool gpuBound = gpu < 0 || gpu > budget * .9f; // (without GPU times, assume the GPU)
+    if (missing && gpuBound && scaleStep > 0) {
+      // well over budget (the glow just turned on, a big patch came into view): two steps
+      scaleStep = Mathf.Max(0, scaleStep - (gpu > budget * 1.25f ? 2 : 1));
+      roomyWindows = 0;
+      SetScale(scaleSteps[scaleStep], "auto: " + stepSlow + " late frames, gpu " + gpu.ToString("F1") + " ms of " + budget.ToString("F1"));
+    } else if (!missing && gpu >= 0 && gpu < budget * .7f && scaleStep < scaleSteps.Length - 1) {
+      if (++roomyWindows >= 3) { // 6 s with room to spare
+        scaleStep++;
+        roomyWindows = 0;
+        SetScale(scaleSteps[scaleStep], "auto: gpu " + gpu.ToString("F1") + " ms of " + budget.ToString("F1"));
+      }
+    } else {
+      roomyWindows = 0;
+    }
   }
 
   // Anti-aliasing setting (settings panel, 2026-11). The scene renders into an

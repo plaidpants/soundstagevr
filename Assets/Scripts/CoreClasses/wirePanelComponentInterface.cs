@@ -41,6 +41,7 @@ public class wirePanelComponentInterface : componentInterface {
   // AUDIO DELAY (AudioLatency, AudioCalibration; 2026-11-30): right column above MOVE ROOM,
   // a row of - (25) | AUDIO DELAY +55 MS (24, shows it) | + (26), and CALIBRATE (27) above
   uiPanelSinglePress delaypanel, delayminus, delayplus, calibratepanel;
+  uiPanelSinglePress fpspanel, respanel; // left column rows 7, 8, buttonIDs 28, 29: FRAME RATE / RESOLUTION (headset only, QuestPerformanceSetup)
   uiPanelSinglePress wirepanel; // right column row -3, buttonID 23: WIRES: CURVED / STRAIGHT / INVISIBLE (replaces the three wire-type buttons)
 
   Color colorGreen = Color.HSVToRGB(.4f, 230f / 255, 118f / 255);
@@ -75,6 +76,11 @@ public class wirePanelComponentInterface : componentInterface {
     sharedsamplespanel = CloneButton("sharedSamplesPanel", 21, 7);
     if (sharedsamplespanel != null) sharedsamplespanel.transform.localPosition = AboveTop(7, midipanel.transform.localPosition.x);
     UpdateSharedSamplesLabel();
+    if (QuestPerformanceSetup.Available) {
+      fpspanel = CloneButton("frameRatePanel", 28, 7);
+      respanel = CloneButton("resolutionPanel", 29, 8);
+      UpdatePerfLabels();
+    }
     delayminus = CloneSlot("audioDelayMinus", 25, 6, 0, 1, 5);
     delaypanel = CloneSlot("audioDelayPanel", 24, 6, 1, 3, 5);
     delayplus = CloneSlot("audioDelayPlus", 26, 6, 4, 1, 5);
@@ -331,6 +337,8 @@ public class wirePanelComponentInterface : componentInterface {
     if (netstatus != null) { Vector3 q = netstatus.transform.localPosition; q.y = AboveTop(4, lx).y; netstatus.transform.localPosition = q; }
     if (micpanel != null) micpanel.transform.localPosition = AboveTop(5, lx);
     if (sharedsamplespanel != null) sharedsamplespanel.transform.localPosition = AboveTop(6, lx);
+    if (fpspanel != null) fpspanel.transform.localPosition = AboveTop(7, lx);
+    if (respanel != null) respanel.transform.localPosition = AboveTop(8, lx);
 
     // GLOW LEVEL and GLOW BRIGHTNESS: two sliders stacked between the columns, in the
     // middle of the panel's height, each title above its slider at the prefab's spacing
@@ -463,6 +471,18 @@ public class wirePanelComponentInterface : componentInterface {
     masterControl.BinauralMode m = masterControl.instance.BinauralSetting;
     binauralpanel.label.text = "3D AUDIO: " + (m == masterControl.BinauralMode.None ? "OFF" : m == masterControl.BinauralMode.Speaker ? "SPEAKERS" : "ALL");
     binauralpanel.newColor(m == masterControl.BinauralMode.None ? colorRed : colorGreen);
+  }
+
+  void UpdatePerfLabels() {
+    if (fpspanel != null) {
+      fpspanel.label.text = "FRAME RATE: " + Mathf.RoundToInt(QuestPerformanceSetup.RefreshRate) + " HZ";
+      fpspanel.newColor(colorGreen);
+    }
+    if (respanel != null) {
+      bool d = QuestPerformanceSetup.DynamicResolution;
+      respanel.label.text = "RESOLUTION: " + (d ? "AUTO" : "FIXED");
+      respanel.newColor(d ? colorGreen : colorRed);
+    }
   }
 
   void UpdateMsaaLabel() {
@@ -676,6 +696,12 @@ public class wirePanelComponentInterface : componentInterface {
     } else if (ID == 12) {
       UISound.Enabled = !UISound.Enabled;
       UpdateEnvironmentLabels();
+    } else if (ID == 28) {
+      QuestPerformanceSetup.CycleRefreshRate();
+      UpdatePerfLabels();
+    } else if (ID == 29) {
+      QuestPerformanceSetup.ToggleDynamicResolution();
+      UpdatePerfLabels();
     } else if (ID == 9) {
       QuestPerformanceSetup.CycleMsaa();
       UpdateMsaaLabel();
