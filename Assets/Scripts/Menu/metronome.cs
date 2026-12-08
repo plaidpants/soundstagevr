@@ -30,26 +30,47 @@ public class metronome : componentInterface {
   // A small red light beside the BPM number: dim when the sound output has room, brighter
   // as the audio thread fills up or the master limiter turns the mix down, full and
   // flickering when it has to clip. See masterLimiter.ReadUi.
-  public Vector3 ledOffset = new Vector3(.045f, 0, 0); // from the BPM text, in metres along its own axes
-  public float ledSize = .016f;
+  // where James placed it (2026-12-08), in the BPM text's parent's space
+  public Vector3 ledLocalPosition = new Vector3(-.0259f, .0485f, .0111f);
+  public Vector3 ledLocalEuler = new Vector3(0, -180f, 0);
+  public float ledLocalScale = .0125f;
   Renderer led;
   MaterialPropertyBlock ledBlock;
   float ledLevel, ledHoldUntil;
 
+  // Placing it: add a Sphere named "loadLED" anywhere under the metronome in the prefab
+  // and move / scale it there; it's used as it is (its collider is removed so it can't
+  // block grabbing, its material replaced). Without one, a sphere is made at
+  // ledLocalPosition beside the BPM text.
   void MakeLed() {
-    GameObject g = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-    g.name = "loadLED";
-    Destroy(g.GetComponent<Collider>());
-    g.transform.SetParent(txt.transform.parent, false);
-    g.transform.position = txt.transform.position + txt.transform.rotation * ledOffset;
-    g.transform.rotation = txt.transform.rotation;
-    Vector3 ps = g.transform.parent.lossyScale;
-    g.transform.localScale = new Vector3(ledSize / Mathf.Max(ps.x, 1e-4f), ledSize / Mathf.Max(ps.y, 1e-4f), ledSize / Mathf.Max(ps.z, 1e-4f));
+    Transform placed = FindChild(transform, "loadLED");
+    GameObject g;
+    if (placed != null && placed.GetComponent<Renderer>() != null) {
+      g = placed.gameObject;
+      foreach (Collider c in g.GetComponents<Collider>()) Destroy(c);
+    } else {
+      g = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+      g.name = "loadLED";
+      Destroy(g.GetComponent<Collider>());
+      g.transform.SetParent(txt.transform.parent, false);
+      g.transform.localPosition = ledLocalPosition;
+      g.transform.localEulerAngles = ledLocalEuler;
+      g.transform.localScale = Vector3.one * ledLocalScale;
+    }
     led = g.GetComponent<Renderer>();
     led.sharedMaterial = new Material(Shader.Find("Sprites/Default"));
     led.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
     led.receiveShadows = false;
     ledBlock = new MaterialPropertyBlock();
+  }
+
+  static Transform FindChild(Transform t, string n) {
+    foreach (Transform c in t) {
+      if (c.name == n) return c;
+      Transform f = FindChild(c, n);
+      if (f != null) return f;
+    }
+    return null;
   }
 
   void UpdateLed() {
