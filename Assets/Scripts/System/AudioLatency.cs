@@ -48,7 +48,10 @@ public static class AudioLatency {
   static string Headset {
     get {
 #if UNITY_ANDROID && !UNITY_EDITOR
-      try { var h = OVRPlugin.GetSystemHeadsetType(); if (h != OVRPlugin.SystemHeadset.None) return ", headset " + h; } catch (System.Exception) { }
+      try {
+        var h = OVRPlugin.GetSystemHeadsetType();
+        if (h != OVRPlugin.SystemHeadset.None) return ", headset " + h + " (\"" + OVRPlugin.productName + "\")";
+      } catch (System.Exception) { }
 #endif
       return "";
     }
@@ -59,6 +62,11 @@ public static class AudioLatency {
       try {
         var h = OVRPlugin.GetSystemHeadsetType();
         if (h == OVRPlugin.SystemHeadset.Meta_Quest_3) return Quest3DelayMs;
+        // (2026-12-08) Listed by its own name in the manifest, a Quest 3S runs as itself, and
+        // the Meta plugin in the project, which predates it, calls it Oculus_Quest_2; the
+        // product name ("Meta Quest 3S") is right, so go by that for the Quest 3 family.
+        string product = OVRPlugin.productName ?? "";
+        if (product.IndexOf("Quest 3", System.StringComparison.OrdinalIgnoreCase) >= 0) return Quest3DelayMs;
         int n = (int)h;
         if (n > (int)OVRPlugin.SystemHeadset.Meta_Quest_3 && n < (int)OVRPlugin.SystemHeadset.Rift_DK1) return Quest3DelayMs; // Quest 3S and newer
       } catch (System.Exception) { }
