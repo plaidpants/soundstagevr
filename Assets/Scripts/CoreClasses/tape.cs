@@ -12,6 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// tape: a sample on a cassette. Grabbed from the tape library and put into a deck
+// (samplerLoad) on a sampler, drum or looper; carries the sample's path and hash, a colour
+// from its sample, a status line (LOADING / MISSING / TOO BIG in multiplayer) and a cheap
+// far LOD.
+
 using UnityEngine;
 using System.Collections.Generic;
 using System.Collections;

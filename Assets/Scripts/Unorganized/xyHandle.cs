@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// A handle that moves in a plane (x and y, 0..1), e.g. envelope points; synced in
+// multiplayer (NetSetPos).
+
 using UnityEngine;
 using System.Collections;
 

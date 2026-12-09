@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// A linear slider (0..1) moved by the grabbing hand; reports through its device's Update,
+// synced in multiplayer.
+
 using UnityEngine;
 using System.Collections;
 

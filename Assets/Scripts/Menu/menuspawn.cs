@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// The menu button's glow on a controller; toggles the device menu (menuManager) at that
+// hand.
+
 using UnityEngine;
 using System.Collections;
 

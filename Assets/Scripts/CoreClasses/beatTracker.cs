@@ -12,6 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// beatTracker: turns masterControl's measure clock into a device's beat division (1 to 64
+// per measure, with swing) and fires triggerEvent on each step and resetEvent on a reset.
+// Sequencers, arpeggiators and other timed devices each own one. Multiplayer reads CurBeat
+// / TicksPerMeasure and resyncs it (NetClock, PulseClock).
+
 using UnityEngine;
 using System.Collections;
 

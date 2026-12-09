@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Audio quality and the original binaural (3D audio) option from PlayerPrefs: DSP buffer
+// size and spatializer settings at start-up. Android's buffer size is set by AudioLatency.
+
 using UnityEngine;
 using UnityEngine.UI;
 using System.Collections;

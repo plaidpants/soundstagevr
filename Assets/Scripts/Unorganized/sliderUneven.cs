@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// A slider with an uneven (curved) response along its length.
+
 using UnityEngine;
 using System.Collections;
 

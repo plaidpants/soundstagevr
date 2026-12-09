@@ -12,6 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Quest platform setup: controller pose calibration (click both thumbsticks), switching
+// between controllers and hand tracking (SetHandsMode: hand meshes, HandFingertips,
+// manipulators moved to the pinch), and held-tool calibration. Hand poses are refreshed
+// just before rendering.
+
 using UnityEngine;
 using System.Collections;
 

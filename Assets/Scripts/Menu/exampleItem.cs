@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// One example patch on the examples shelf: a spinning preview mesh; select it to load
+// (exampleManager).
+
 using UnityEngine;
 using System.Collections;
 

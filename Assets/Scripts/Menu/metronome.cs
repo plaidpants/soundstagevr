@@ -12,6 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// The metronome: BPM dial, play / stop / reset of masterControl's clock, and the output
+// load LED beside the BPM (masterLimiter). Tempo changes are shared in multiplayer
+// (NetClock).
+
 using UnityEngine;
 using System.Collections;
 

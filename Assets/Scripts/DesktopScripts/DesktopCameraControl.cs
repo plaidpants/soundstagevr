@@ -12,6 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// The original desktop mirror camera settings (field of view, camera lock, environment on
+// / off). The desktop mode added in 2026 uses NetSpectator and Desktop/DesktopMode.cs
+// instead.
+
 using UnityEngine;
 using System.Collections;
 

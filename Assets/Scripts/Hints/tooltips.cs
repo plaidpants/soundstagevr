@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// The help "?" on a device: opens a card with the device's help (and video where there is
+// one). Shown on the nearest device of each type only (PickNearest).
+
 using UnityEngine;
 using System.Collections;
 

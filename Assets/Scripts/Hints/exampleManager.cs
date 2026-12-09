@@ -12,6 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// The examples shelf: unpacks the example patches from StreamingAssets/Examples.tgz on a
+// new build, lays out the exampleItems, loads the start example on first run, and loads a
+// picked example (devices glide into place).
+
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;

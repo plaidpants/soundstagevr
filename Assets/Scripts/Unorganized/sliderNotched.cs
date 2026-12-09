@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// A slider that snaps to a fixed number of positions, each with a label (wave shapes,
+// modes).
+
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;

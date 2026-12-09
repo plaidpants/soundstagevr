@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// One entry of a list panel (files, MIDI devices, samples...): text, colours, select /
+// press feedback; reports its ID through componentInterface.
+
 using UnityEngine;
 using System.Collections;
 

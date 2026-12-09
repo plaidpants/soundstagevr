@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// A small speaker built into a device: plays the device's own signal through its speaker
+// component; the rim shows while it has a signal.
+
 using UnityEngine;
 using System.Collections;
 

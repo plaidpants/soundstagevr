@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// A line drawn between two transforms, redrawn when they move (envelope and curve
+// editors).
+
 using UnityEngine;
 using System.Collections;
 

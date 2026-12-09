@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Connects two jacks with a cable from code (used by tutorial / example setups).
+
 using UnityEngine;
 using System.Collections;
 

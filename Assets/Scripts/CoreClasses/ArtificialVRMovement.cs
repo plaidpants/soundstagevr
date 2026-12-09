@@ -1,4 +1,8 @@
-﻿using System.Collections;
+﻿// Thumbstick movement (left stick, from PushyPixels' 2020 contribution): moves the rig
+// over the floor, with a dead zone, a limit of maxDistance from the start, and off while
+// the left hand uses the stick or in a shared room (NetRoom).
+
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 

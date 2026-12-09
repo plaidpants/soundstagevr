@@ -12,6 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// A keyboard or xylophone key: played by touch (fingertips, the grab tip, mouse) or the
+// trigger, or from code (phantomHit: MIDI, arpeggiator); reports through
+// componentInterface.hit.
+
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;

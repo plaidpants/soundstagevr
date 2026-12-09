@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// The save / load file browser panel: lists the patches in SaveDir/Saves as UIpanel
+// entries in columns, with load, save-as and cancel.
+
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;

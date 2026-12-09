@@ -1,4 +1,7 @@
-﻿using UnityEngine;
+﻿// Merges the meshes of this object's children into one mesh (fewer draw calls), on start
+// and when regenerateMesh is set.
+
+using UnityEngine;
 using System.Collections;
 
 public class CombineMeshes : MonoBehaviour

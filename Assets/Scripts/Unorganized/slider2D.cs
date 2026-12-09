@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// A two-axis slider (x and y, 0..1).
+
 using UnityEngine;
 using System.Collections;
 

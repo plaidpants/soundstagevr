@@ -1,3 +1,6 @@
+// SharpZipLib helpers: pack a folder into a .tgz (build step for Samples.tgz /
+// Examples.tgz) and unpack one (first run).
+
     using System;
     using System.IO;
     using ICSharpCode.SharpZipLib.GZip;

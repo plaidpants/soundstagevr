@@ -12,6 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// The settings panel (gear on the pause menu). Most of its buttons are clones of the MIDI
+// OUT button made at run time (CloneButton), so settings need no prefab edits; clicks
+// arrive in hit() by button ID (IDs listed with the fields below). Also the glow sliders,
+// the FPS readout and the layout of both columns. Settings are kept in PlayerPrefs.
+
 using UnityEngine;
 using System.Collections;
 

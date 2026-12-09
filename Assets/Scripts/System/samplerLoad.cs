@@ -12,6 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// A tape deck: the slot on a sampler, drum or looper that takes a tape. Loads the sample
+// (decoded off the main thread) into its clipPlayer, and in multiplayer waits for a sample
+// still arriving (LOADING / MISSING) and reloads when it comes.
+
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;

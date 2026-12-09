@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Small rendering helper (despite the name): sets up a material's blend mode in code.
+
 using UnityEngine;
 using System.Collections;
 

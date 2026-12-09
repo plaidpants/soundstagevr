@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// First-run hints: a transparent "ghost" controller that flashes its trigger or pad to
+// show what to press, then fades.
+
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;

@@ -12,6 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// One entry of the device menu, and the deviceType enum of every device. Setup loads
+// Resources/Prefabs/<type> and Resources/Textures/<type>Symbol; grabbing the item spawns
+// the device into the hand. Previews are merged into one mesh (MenuPreviewCombiner).
+
 using UnityEngine;
 using System.Collections;
 

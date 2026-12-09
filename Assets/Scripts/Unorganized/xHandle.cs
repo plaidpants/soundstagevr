@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// A handle that moves along one axis (x) within limits, e.g. a sequencer's or keyboard's
+// resize handle.
+
 using UnityEngine;
 using System.Collections;
 

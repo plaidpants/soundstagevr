@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// PC companion window: shows or hides the advanced section of its menu.
+
 using UnityEngine;
 using System.Collections;
 using UnityEngine.UI;

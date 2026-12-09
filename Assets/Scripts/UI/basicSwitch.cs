@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// A two-position switch (on / off) with labels and glow; reports to its device through
+// componentInterface.hit.
+
 using UnityEngine;
 using System.Collections;
 

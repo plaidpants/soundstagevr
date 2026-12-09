@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// PC companion window (Resources/Desktop/DesktopUIfab): opens and closes its menu and the
+// credits, with an eased slide.
+
 using UnityEngine;
 using System.Collections;
 

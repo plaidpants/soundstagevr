@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// A ghost-controller hint that shows how to turn, then removes itself (see ghostVignette).
+
 using UnityEngine;
 using System.Collections;
 

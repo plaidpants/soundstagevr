@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Writes recorded audio (recorder, looper SAVE) to a 16-bit WAV file in the background,
+// with the header.
+
 ﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;

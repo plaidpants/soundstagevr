@@ -12,6 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// signalGenerator: the base of everything that makes or changes sound. processBuffer fills
+// a buffer on the audio thread; inputs are pulled from upstream generators through Pull
+// (which also breaks cable loops). See docs/ARCHITECTURE.md ("Sound").
+
 ﻿using UnityEngine;
 using System.Collections;
 

@@ -12,6 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// clipPlayer: base signal generator for anything that plays a loaded sample (sampler, drum
+// pads, looper...). Holds the decoded samples (pinned for the native code), with OnLoaded
+// and the waveform display for subclasses.
+
 using UnityEngine;
 using System.Collections;
 using System.Runtime.InteropServices;

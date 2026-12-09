@@ -12,6 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// PC companion window: IMPORT SOUND SAMPLES / images through the Windows file dialog
+// (Win32FileDialog below), copies them into the Custom samples folder, and clears custom
+// samples.
+
 using UnityEngine;
 using System;
 using System.Collections;

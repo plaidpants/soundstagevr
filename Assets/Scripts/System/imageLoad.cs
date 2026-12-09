@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Panorama images: creates a pano sphere device from an image file (imported on the PC)
+// and keeps the list.
+
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;

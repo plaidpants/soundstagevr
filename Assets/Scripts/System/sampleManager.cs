@@ -12,6 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// The sample library: builds the dictionary of categories and samples (built-ins, Custom,
+// Recordings, Sessions), turns saved paths (APP/..., hashes) into files on this machine
+// (parseFilename, via SampleIndex), and adds new recordings and imports.
+
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;

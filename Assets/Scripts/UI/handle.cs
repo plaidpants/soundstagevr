@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// The handle on a device's case: grab it to move the whole device; grab two to scale it.
+// Highlights the device and syncs moves in multiplayer (NetDevice).
+
 using UnityEngine;
 using System.Collections;
 

@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// A handle that moves along one axis (y) within limits.
+
 using UnityEngine;
 using System.Collections;
 

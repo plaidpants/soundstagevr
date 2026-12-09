@@ -12,6 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// A rotary knob: turned by twisting the grabbing hand (or mouse / touch drag), 0..1 in
+// percent, with a glow ring (glowDisk) and a popup with the value while held. Synced in
+// multiplayer (NetControls).
+
 using UnityEngine;
 using System.Collections;
 

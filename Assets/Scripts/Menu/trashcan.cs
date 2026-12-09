@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// The trash can: devices dropped into it are deleted (trashEvent), with a flash.
+
 using UnityEngine;
 using System.Collections;
 

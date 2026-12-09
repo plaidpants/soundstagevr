@@ -12,6 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// A push or toggle button with glow and an optional label. Pressed by the hand's trigger,
+// or by its device from code (phantomHit, e.g. a sequencer's play button driven by an
+// input); fingertips intentionally don't press it. Reports through componentInterface.hit.
+
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;

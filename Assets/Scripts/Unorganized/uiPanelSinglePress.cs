@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// A simple press button with a label and colour; the settings panel's buttons are copies
+// of it.
+
 using UnityEngine;
 using System.Collections;
 

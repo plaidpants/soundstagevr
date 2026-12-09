@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// One button of the pause menu (appear animation, select / grab feedback).
+
 ﻿using UnityEngine;
 using System.Collections;
 

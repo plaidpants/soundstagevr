@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Upgrades save files from older versions to the current format before they load, so old
+// patches keep working.
+
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;

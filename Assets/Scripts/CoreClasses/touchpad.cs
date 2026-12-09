@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Feedback on the controller's touchpad / stick area from the original Vive design: copy,
+// delete and multi-select halves, the touch point and the help "?".
+
 ﻿using UnityEngine;
 using System.Collections;
 
