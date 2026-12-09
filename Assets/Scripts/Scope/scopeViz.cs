@@ -57,6 +57,35 @@ public class scopeViz : MonoBehaviour {
   Transform marker;
   static Material markerMat;
 
+  // (2026-12-09) the profiler showed one scope taking ~10 ms of the main thread in a frame:
+  // with a signal that doesn't repeat, the trace covers 2 s (88k samples, every frame) and
+  // the period search scanned up to 1.5 s twice every 6 frames, one sample at a time. The
+  // audio thread now also keeps the min / max of every 64-sample block, so long stretches
+  // are read 64 samples at a time (exactly the same result), the long period search reads
+  // every few samples, and the loops read the arrays directly.
+  const int BlockShift = 6, Block = 1 << BlockShift, Blocks = RingSize >> BlockShift, BlockMask = Blocks - 1;
+  readonly float[] blockMin = new float[Blocks], blockMax = new float[Blocks];
+  float curMin = float.MaxValue, curMax = float.MinValue; // audio thread: the block being filled
+
+  // min / max of the input over samples [a0, a1): whole blocks where it can
+  void MinMax(long a0, long a1, out float mn, out float mx) {
+    mn = float.MaxValue; mx = float.MinValue;
+    float[] r = ring;
+    long i = a0;
+    if (a1 - a0 >= 2 * Block) {
+      long b0 = (a0 + Block - 1) >> BlockShift, b1 = a1 >> BlockShift; // whole blocks [b0, b1)
+      long e0 = b0 << BlockShift;
+      for (; i < e0; i++) { float v = r[(int)(i & RingMask)]; if (v < mn) mn = v; if (v > mx) mx = v; }
+      for (long bk = b0; bk < b1; bk++) {
+        int k = (int)(bk & BlockMask);
+        if (blockMin[k] < mn) mn = blockMin[k];
+        if (blockMax[k] > mx) mx = blockMax[k];
+      }
+      i = b1 << BlockShift;
+    }
+    for (; i < a1; i++) { float v = r[(int)(i & RingMask)]; if (v < mn) mn = v; if (v > mx) mx = v; }
+  }
+
   // the TRIG input, kept alongside the input (same sample positions); live while plugged
   readonly float[] trigRing = new float[RingSize];
   volatile bool external;
@@ -126,7 +155,18 @@ public class scopeViz : MonoBehaviour {
     if (channels < 1) return;
     long w = written;
     if (trig != null) for (int i = 0, k = 0; i < buffer.Length; i += channels, k++) trigRing[(int)((w + k) & RingMask)] = trig[i];
-    for (int i = 0; i < buffer.Length; i += channels) ring[(int)(w++ & RingMask)] = buffer[i];
+    for (int i = 0; i < buffer.Length; i += channels) {
+      float s = buffer[i];
+      ring[(int)(w & RingMask)] = s;
+      if (s < curMin) curMin = s;
+      if (s > curMax) curMax = s;
+      if ((w & (Block - 1)) == Block - 1) { // block complete
+        int bk = (int)((w >> BlockShift) & BlockMask);
+        blockMin[bk] = curMin; blockMax[bk] = curMax;
+        curMin = float.MaxValue; curMax = float.MinValue;
+      }
+      w++;
+    }
     external = trig != null;
     written = w;
   }
@@ -149,8 +189,11 @@ public class scopeViz : MonoBehaviour {
     foreach (int span in spans) {
       int n = (int)System.Math.Min(span, System.Math.Min(head, (long)RingSize / 2));
       if (n < 64) return;
+      bool ext = external;
+      float[] src = ext ? trigRing : ring;
       float mn = float.MaxValue, mx = float.MinValue;
-      for (long i = head - n; i < head; i++) { float v = Src(i); if (v < mn) mn = v; if (v > mx) mx = v; }
+      if (!ext) MinMax(head - n, head, out mn, out mx);
+      else for (long i = head - n; i < head; i++) { float v = src[(int)(i & RingMask)]; if (v < mn) mn = v; if (v > mx) mx = v; }
       if (mx - mn < .01f) { level = 0; hyst = 0; return; } // flat
       level = (mn + mx) * .5f;
       hyst = (mx - mn) * .1f;
@@ -158,8 +201,9 @@ public class scopeViz : MonoBehaviour {
       long[] cross = crossBuf;
       int count = 0;
       bool armed = false;
-      for (long i = head - n; i < head; i++) {
-        float v = Src(i);
+      int stride = Mathf.Max(1, n / 16384); // (the 1.5 s span: every 4th sample, plenty for slow LFOs)
+      for (long i = head - n; i < head; i += stride) {
+        float v = src[(int)(i & RingMask)];
         if (v < level - hyst) armed = true;
         else if (armed && v >= level) {
           armed = false;
@@ -229,8 +273,9 @@ public class scopeViz : MonoBehaviour {
       long from = System.Math.Max(to - searchLen, head - RingSize + w + 2);
       bool armed = false;
       long hit = -1;
+      float[] src = ext ? trigRing : ring;
       for (long i = from + 1; i <= to; i++) {
-        float v = Src(i), p = Src(i - 1);
+        float v = src[(int)(i & RingMask)], p = src[(int)((i - 1) & RingMask)];
         if (rising ? p < L - h : p > L + h) armed = true;
         if (armed && (rising ? (p < L && v >= L) : (p > L && v <= L))) { hit = i; armed = false; }
       }
@@ -260,8 +305,7 @@ public class scopeViz : MonoBehaviour {
       for (int c = 0; c < Columns; c++) {
         long a0 = (long)System.Math.Floor(start + c * step);
         long a1 = System.Math.Max(a0 + 1, (long)System.Math.Floor(start + (c + 1) * step));
-        float mn = float.MaxValue, mx = float.MinValue;
-        for (long i = a0; i < a1; i++) { float v = At(i); if (v < mn) mn = v; if (v > mx) mx = v; }
+        MinMax(a0, a1, out float mn, out float mx);
         heights[c] = Height(((c & 1) == 0 ? mx : mn) * g + position);
       }
     }

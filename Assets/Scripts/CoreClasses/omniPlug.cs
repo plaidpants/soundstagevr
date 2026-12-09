@@ -325,11 +325,19 @@ public class omniPlug : manipObject {
 
 
   bool forcedWireShow = false;
+  Vector3[] lineBuf;
+
   void updateLineVerts(bool justLast = false) {
     if (wireType == masterControl.WireMode.Curved) {
       lr.positionCount = plugPath.Count;
       if (justLast) lr.SetPosition(plugPath.Count - 1, plugPath.Last());
-      else lr.SetPositions(plugPath.ToArray());
+      else {
+        // (2026-12-09) reuse one array instead of plugPath.ToArray() every call: that was
+        // ~12 KB of garbage a frame with 17 cables (profiler), i.e. regular GC hitches
+        if (lineBuf == null || lineBuf.Length != plugPath.Count) lineBuf = new Vector3[plugPath.Count];
+        plugPath.CopyTo(lineBuf);
+        lr.SetPositions(lineBuf);
+      }
     } else if (wireType == masterControl.WireMode.Straight && plugPath.Count > 2) {
       lr.positionCount = 2;
       lr.SetPosition(0, plugPath[0]);

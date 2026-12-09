@@ -59,6 +59,9 @@ public class SceneStats : MonoBehaviour {
 
   static string V(ProfilerRecorder r) { return r.Valid ? r.LastValue.ToString() : "n/a"; }
 
+  float censusAt;
+  int renderersCount, objectsCount, behavioursCount;
+
   void Update() {
     float dt = Time.unscaledDeltaTime;
     frames++;
@@ -68,15 +71,24 @@ public class SceneStats : MonoBehaviour {
     breakdownTimer += Time.unscaledDeltaTime;
 
     if (timer >= interval) {
-      int renderers = 0;
-      foreach (Renderer r in FindObjectsOfType<Renderer>()) if (r.enabled && r.gameObject.activeInHierarchy) renderers++;
+      // (2026-12-09) the object census (FindObjectsOfType over everything) took ~16 ms and
+      // allocated ~180 KB in a 33-device scene - the profiler's biggest spike, every 5 s.
+      // Now only every 30 s; the lines in between repeat the last counts.
+      if (Time.unscaledTime >= censusAt) {
+        censusAt = Time.unscaledTime + 30f;
+        renderersCount = 0;
+        foreach (Renderer r in FindObjectsOfType<Renderer>()) if (r.enabled && r.gameObject.activeInHierarchy) renderersCount++;
+        objectsCount = FindObjectsOfType<Transform>().Length;
+        behavioursCount = FindObjectsOfType<MonoBehaviour>().Length;
+      }
+      int renderers = renderersCount;
       Debug.Log("[Stats] fps=" + (frames / frameTimeSum).ToString("F1") +
                 " frameMax=" + (frameTimeMax * 1000f).ToString("F1") + "ms" +
                 " main=" + AvgMs(mainThread).ToString("F2") + "ms render=" + AvgMs(renderThread).ToString("F2") + "ms" +
                 " drawCalls=" + V(drawCalls) + " batches=" + V(batches) + " setPass=" + V(setPass) +
                 " tris=" + V(tris) + " verts=" + V(verts) +
-                " gameObjects=" + FindObjectsOfType<Transform>().Length + " renderers=" + renderers +
-                " behaviours=" + FindObjectsOfType<MonoBehaviour>().Length +
+                " gameObjects=" + objectsCount + " renderers=" + renderers +
+                " behaviours=" + behavioursCount +
                 " devices=" + GameObject.FindGameObjectsWithTag("instrument").Length +
                 " glow=" + (masterControl.instance != null && masterControl.instance.glowVal > 0.001f ?
                             masterControl.GlowQualityName(masterControl.instance.glowQuality).ToLower() : "off") +

@@ -44,6 +44,20 @@ public class GlowFast : MonoBehaviour {
   // the eyes are drawn into the glow: far halos are tiny anyway. (Tried first: each eye's
   // glow every other frame - halved the cost, but the halos lagged visibly.)
   public float glowDistance = 5f;
+  // (2026-12-09, profiler: the two glow renders took ~15 ms in a 33-device patch, nearly all
+  // of it draw calls - glowing parts ~6.6 ms, black blocking parts ~6 ms)
+  // The range follows the CPU: maxGlowDistance while there's room, shrinking toward
+  // minGlowDistance (half a metre a second) while the app's CPU time is over the frame
+  // budget, growing back when it's well under. The fade moves with it, so no popping.
+  public bool autoDistance = true;
+  public float minGlowDistance = 2f, maxGlowDistance = 5f;
+  // Small parts (labels, LEDs, knob caps: DeviceLOD's detail level) leave the glow image
+  // sooner than the view: the glow cameras render with QualitySettings.lodBias scaled by
+  // this, so they switch to the big-parts level at this fraction of the usual distance.
+  // The parts themselves still glow; only their halo goes. Fewest-halo, most-draws parts.
+  public float glowLodScale = .6f;
+  float distTarget = -1, distCheckAt, cpuSum;
+  int cpuN;
   // (2026-12-09) opaque objects are drawn black into the glow image too, so they hide the
   // glow behind them like the original bloom (halos showed through devices without it).
   // Costs extra draw calls (the opaque parts within glowDistance, per eye).
@@ -222,6 +236,30 @@ public class GlowFast : MonoBehaviour {
     }
   }
 
+  // The CPU-driven range (see autoDistance). The app's CPU time per frame comes from the
+  // headset's performance metrics; elsewhere (phone, PC) the range stays at its maximum.
+  void AutoDistance() {
+    if (distTarget < 0) distTarget = maxGlowDistance;
+    if (autoDistance && eyes == 2) {
+      float? cpu = OVRPlugin.GetPerfMetricsFloat(OVRPlugin.PerfMetrics.App_CpuTime_Float);
+      if (cpu != null) { cpuSum += cpu.Value < 1f ? cpu.Value * 1000f : cpu.Value; cpuN++; }
+      if (Time.unscaledTime >= distCheckAt) {
+        distCheckAt = Time.unscaledTime + 1f;
+        float hz = OVRPlugin.systemDisplayFrequency;
+        if (cpuN > 0 && hz > 0) {
+          float avg = cpuSum / cpuN, budget = 1000f / hz;
+          if (avg > budget * .95f) distTarget = Mathf.Max(minGlowDistance, distTarget - .5f);
+          else if (avg < budget * .8f) distTarget = Mathf.Min(maxGlowDistance, distTarget + .5f);
+        }
+        cpuSum = 0; cpuN = 0;
+      }
+    } else {
+      distTarget = maxGlowDistance;
+    }
+    // glide there (about half a metre a second), so halos fade rather than jump
+    glowDistance = Mathf.MoveTowards(glowDistance, distTarget, .5f * Time.unscaledDeltaTime);
+  }
+
   // A perspective projection with its far plane moved to far (near kept), for culling
   static Matrix4x4 WithFar(Matrix4x4 p, float far) {
     float a = p.m22, b = p.m23; // -(f+n)/(f-n), -2fn/(f-n)
@@ -242,6 +280,9 @@ public class GlowFast : MonoBehaviour {
     if (down[0][0] == null) return;
 
     float t0 = Time.realtimeSinceStartup;
+    AutoDistance();
+    float lodBias = QualitySettings.lodBias;
+    QualitySettings.lodBias = lodBias * glowLodScale;
     Shader.SetGlobalFloat(idFadeEnd, glowDistance);
     try {
       glowCam.transform.SetPositionAndRotation(cam.transform.position, cam.transform.rotation);
@@ -270,6 +311,7 @@ public class GlowFast : MonoBehaviour {
       glowCam.targetTexture = null;
     } finally {
       Shader.SetGlobalFloat(idFadeEnd, 0f); // (the glow shaders fade only in the glow cameras)
+      QualitySettings.lodBias = lodBias;
     }
     Graphics.ExecuteCommandBuffer(blurCb);
     renderMsSum += (Time.realtimeSinceStartup - t0) * 1000f;
@@ -288,7 +330,8 @@ public class GlowFast : MonoBehaviour {
     if (Time.unscaledTime >= logAt) {
       if (logAt > 0 && framesSum > 0)
         Debug.Log("[GlowFast] glow cameras + blur " + (renderMsSum / framesSum).ToString("F2") + " ms CPU a frame (within " +
-                  glowDistance.ToString("F1") + " m)" +
+                  glowDistance.ToString("F1") + " m" + (autoDistance ? ", auto " + minGlowDistance.ToString("F0") + "-" + maxGlowDistance.ToString("F0") + " m" : "") +
+                  ", detail x" + glowLodScale.ToString("F1") + ")" +
                   (passthrough ? " (passthrough)" : ""));
       logAt = Time.unscaledTime + 15f;
       renderMsSum = 0;

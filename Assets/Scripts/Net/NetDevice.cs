@@ -140,7 +140,15 @@ public class NetDevice : MonoBehaviour {
   public void Rebaseline() { haveContentHash = false; }
   float lastContentShare = -10;
 
+  // (2026-12-09) every device ran this check in the same frame once a second (their timers
+  // all started together): 7 ms and 70 KB in one frame with 33 devices (profiler). Each
+  // device now starts at a random point of the second, so the checks spread over frames,
+  // and the grabbed-part check reuses one list instead of allocating an array.
+  static readonly System.Collections.Generic.List<manipObject> manipsTmp = new System.Collections.Generic.List<manipObject>();
+  bool contentPhaseSet;
+
   void CheckContent() {
+    if (!contentPhaseSet) { contentPhaseSet = true; contentTimer = Random.value; }
     contentTimer += Time.unscaledDeltaTime;
     if (contentTimer < 1f) return;
     contentTimer = 0;
@@ -148,7 +156,8 @@ public class NetDevice : MonoBehaviour {
     if (di == null) return;
     if (contentKind == 0) contentKind = contentTypes.Contains(di.GetData().deviceType) ? 1 : 2;
     if (contentKind != 1) return; // not a device with free-form content
-    foreach (manipObject m in GetComponentsInChildren<manipObject>(true))
+    GetComponentsInChildren(true, manipsTmp);
+    foreach (manipObject m in manipsTmp)
       if (m.curState == manipObject.manipState.grabbed) return; // wait until they let go
     int h = NetSync.ContentHash(di, out _);
     if (!haveContentHash) { contentHash = h; haveContentHash = true; return; }
