@@ -487,7 +487,7 @@ public class waveTranscribeLooper : signalGenerator, INetBeatSync {
     double a = ((curBufferIndex / 2) / MeasureSamples - NetBeat.Measures) % len;
     return a < 0 ? a + len : a;
   }
-  volatile bool netShiftPending;
+  volatile bool netShiftPending; // main thread -> audio thread (netShiftMove written first)
   long netShiftMove; // interleaved samples, worked out on the main thread
   public void NetShift(double d) { netShiftMove = (long)(d * MeasureSamples) * 2; netShiftPending = true; }
 

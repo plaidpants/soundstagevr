@@ -52,9 +52,9 @@ public class NetSession : MonoBehaviour {
           names.Add(sb.ToString());
         }
         names.Sort(System.StringComparer.Ordinal);
-        uint h = 2166136261;
+        uint h = 2166136261; // FNV-1a hash (offset basis; prime 16777619 below)
         foreach (string n in names) foreach (char ch in n) h = (h ^ ch) * 16777619;
-        handshake = 0x5353565200000000L | h;
+        handshake = 0x5353565200000000L | h; // top half "SSVR" in ASCII, bottom half the network version
         Debug.Log("[NetSession] network version " + h.ToString("X8") + " (" + names.Count + " messages): only builds with the same version find each other");
       }
       return handshake;

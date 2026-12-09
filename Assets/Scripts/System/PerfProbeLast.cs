@@ -2,7 +2,7 @@
 
 using UnityEngine;
 
-[DefaultExecutionOrder(32000)]
+[DefaultExecutionOrder(32000)] // after every other script's Update
 public class PerfProbeLast : MonoBehaviour {
   void LateUpdate() { PerfProbe.LastLateUpdate(); }
   void FixedUpdate() { PerfProbe.LastFixed(); }

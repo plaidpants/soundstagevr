@@ -218,6 +218,8 @@ public class manipulator : MonoBehaviour {
     if (!tipPackage.gameObject.activeSelf) tipPackage.gameObject.SetActive(true);
   }
 
+  // The left hand is the right hand's model mirrored (negative x scale on the rig root), so
+  // one prefab serves both; its sprites are flipped back so their text reads the right way.
   public void invertScale() {
     transform.parent.localScale = new Vector3(-1, 1, 1);
     Vector3 s = oculusSprites[0].gameObject.transform.localScale;

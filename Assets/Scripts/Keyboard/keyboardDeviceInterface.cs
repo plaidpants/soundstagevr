@@ -130,7 +130,7 @@ public class keyboardDeviceInterface : deviceInterface {
     GameObject g = GameObject.CreatePrimitive(PrimitiveType.Cube);
     g.SetActive(false);
     g.name = "sizeHandle";
-    g.layer = 9;
+    g.layer = 9; // "manipOnly": grabbable by the hands, doesn't collide with anything else
     g.transform.SetParent(transform, false);
     float leftmost = 0;
     foreach (Vector3 v in highEndBase) leftmost = Mathf.Min(leftmost, v.x);

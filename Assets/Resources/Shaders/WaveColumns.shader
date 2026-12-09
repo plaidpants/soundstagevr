@@ -41,7 +41,7 @@ Properties {
 SubShader {
 	Tags { "SSGlow"="WaveColumns" "Queue"="Transparent" "IgnoreProjector"="True" "RenderType"="SSGlowWaveColumns" }
 	Blend One One
-	ColorMask RGB
+	ColorMask RGB // never writes alpha: with passthrough the eye buffer's alpha is what shows the real room
 	Cull Off Lighting Off ZWrite Off
 
 	Pass {

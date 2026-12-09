@@ -24,7 +24,7 @@ public interface INetPulseSync {
 
 public class PulseClock {
   double offset;                     // master measures at the last pulse
-  volatile bool offsetPending;
+  volatile bool offsetPending;      // main thread -> audio thread: pendingOffset is written first, then this
   double pendingOffset;
   double frac;                       // where the private measure is (0-1)
   double bufferStartAbs;

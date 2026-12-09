@@ -62,6 +62,18 @@ There's no central mixer. Each **speaker** (`Speaker/speaker.cs`) has a Unity `A
 - **Phone** (`Desktop/PhoneMode.cs`, built with `SOUNDSTAGE_PHONE` defined): the same mouse hand driven by touch, plus touch gestures for the camera. `PhoneAR` (ARCore through AR Foundation) puts the scene into the real room; `PhoneHands` shows the user's hand from the camera (see PORTING-NOTES.md).
 - **`OVRSafe.Available`** guards every OVRPlugin call, so the PC and phone builds run without Meta's runtime.
 
+### Physics layers
+
+Touch and plugging are trigger / collision events, so the layer collision matrix (Project Settings > Physics) decides what can touch what:
+
+| Layer | Set on | Collides with |
+|---|---|---|
+| 9 manipOnly | every `manipObject` (controls, handles) | the hands only, so controls never push each other |
+| 10 manipulator | the hands' grab colliders, fingertip pokers | Default, manipOnly, manipulator, jacks, tapes |
+| 12 jacks | jacks and plugs | the hands and other jacks / plugs (a plug finds a jack by touching it) |
+| 13 tapes | tapes | the hands and tape decks |
+| 14 tapedeck | the slot on samplers, drums, loopers | tapes only |
+
 ## Saving and loading
 
 - A patch is XML: `SaveLoadInterface.BuildSet` asks every `deviceInterface` for its `InstrumentData` (position, rotation, scale, an ID, the device's settings, and cable connections by jack ID). `xmlSaveLoad` writes and reads it, and `LoadFromSet` spawns and fills the devices.

@@ -18,7 +18,7 @@ public static class NetScales {
     NetDevice dev = seq != null ? seq.GetComponentInParent<NetDevice>() : null;
     if (dev == null || dev.netId == 0) return;
     var m = new NetScaleMsg { netId = dev.netId, scale = scale };
-    if (NetworkServer.active) Relay(m, null);
+    if (NetworkServer.active) Relay(m, null); // the host: it happened here, so just pass it on (to everyone)
     else NetworkClient.Send(m);
   }
 
@@ -32,7 +32,7 @@ public static class NetScales {
 
   static void Relay(NetScaleMsg m, NetworkConnectionToClient from) {
     foreach (NetworkConnectionToClient c in NetworkServer.connections.Values)
-      if (c != null && c != from && c != NetworkServer.localConnection) c.Send(m);
+      if (c != null && c != from && c != NetworkServer.localConnection) c.Send(m); // not back to the sender, and not to the host's own client: the host already applied it
   }
 
   static void Apply(NetScaleMsg m) {

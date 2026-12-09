@@ -130,7 +130,7 @@ public static class OcclusionControl {
         originals[m] = new Original { shader = m.shader, keywords = m.shaderKeywords };
         m.SetFloat(useEmissionID, m.IsKeywordEnabled("_EMISSION") ? 1 : 0);
         m.shader = to;
-        m.renderQueue = q;
+        m.renderQueue = q; // setting .shader resets the queue to the shader's own; transparent Standard materials need theirs (3000)
         n++;
       }
     } else {

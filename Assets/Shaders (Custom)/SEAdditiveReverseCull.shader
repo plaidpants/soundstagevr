@@ -26,7 +26,7 @@ Category {
 	Tags { "SSGlow"="AdditiveReverseCull" "Queue"="Transparent" "IgnoreProjector"="True" "RenderType"="SSGlowAdditiveReverseCull" }
 	Blend One One // was SrcAlpha One; alpha folded into rgb in frag (see below)
 	AlphaTest Greater .01
-	ColorMask RGB
+	ColorMask RGB // never writes alpha: with passthrough the eye buffer's alpha is what shows the real room
 	Cull Front Lighting Off ZWrite Off Fog { Color (0,0,0,0) }
 	
 	SubShader {

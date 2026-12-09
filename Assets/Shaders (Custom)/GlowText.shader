@@ -26,7 +26,7 @@ Shader "Sonic Ether/Particles/AdditiveText" {
 		Tags{ "SSGlow"="AdditiveText" "Queue" = "Transparent" "IgnoreProjector" = "True" "RenderType"="SSGlowAdditiveText" }
 		Blend One One // was SrcAlpha One; alpha folded into rgb in frag (see below)
 		AlphaTest Greater .01
-		ColorMask RGB
+		ColorMask RGB // never writes alpha: with passthrough the eye buffer's alpha is what shows the real room
 		Cull Off Lighting Off ZWrite Off Fog{ Color(0,0,0,0) }
 
 		SubShader{

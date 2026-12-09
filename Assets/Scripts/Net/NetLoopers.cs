@@ -19,7 +19,7 @@ public static class NetLoopers {
     if (dev == null || dev.netId == 0 || string.IsNullOrEmpty(file)) return;
     var m = new NetLooperSaveMsg { netId = dev.netId, label = label, file = file };
     Debug.Log("[NetLoopers] saved " + label + " on " + dev.name + ": sending it to the other players");
-    if (NetworkServer.active) Relay(m, null);
+    if (NetworkServer.active) Relay(m, null); // the host: it happened here, so just pass it on (to everyone)
     else NetworkClient.Send(m);
   }
 
@@ -33,7 +33,7 @@ public static class NetLoopers {
 
   static void Relay(NetLooperSaveMsg m, NetworkConnectionToClient from) {
     foreach (NetworkConnectionToClient c in NetworkServer.connections.Values)
-      if (c != null && c != from && c != NetworkServer.localConnection) c.Send(m);
+      if (c != null && c != from && c != NetworkServer.localConnection) c.Send(m); // not back to the sender, and not to the host's own client: the host already applied it
   }
 
   static void Apply(NetLooperSaveMsg m) {

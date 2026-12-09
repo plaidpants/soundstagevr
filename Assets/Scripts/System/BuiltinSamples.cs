@@ -30,7 +30,7 @@ public class BuiltinSamples : MonoBehaviour {
 
   static readonly Dictionary<string, Entry> byPath = new Dictionary<string, Entry>(); // lower-case relative path
   static readonly Dictionary<string, Entry> byHash = new Dictionary<string, Entry>();
-  static volatile bool ready;
+  static volatile bool ready; // set by the background indexing thread, read on the main thread
   static BuiltinSamples instance;
 
   static string ArchivePath { get { return Path.Combine(Application.streamingAssetsPath, "Samples.tgz"); } }

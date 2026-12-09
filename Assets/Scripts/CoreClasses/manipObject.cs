@@ -36,7 +36,7 @@ public class manipObject : MonoBehaviour {
   bool grabbed = false;
 
   public virtual void Awake() {
-    gameObject.layer = 9;
+    gameObject.layer = 9; // "manipOnly": in the physics matrix it collides only with the hands (layer 10), so controls never push each other
   }
 
   public enum manipState {

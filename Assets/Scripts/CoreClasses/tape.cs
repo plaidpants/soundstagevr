@@ -55,7 +55,7 @@ public class tape : manipObject {
 
   public override void Awake() {
     base.Awake();
-    gameObject.layer = 13;
+    gameObject.layer = 13; // "tapes": collides only with the hands and tape decks (layer 14)
     origScale = transform.localScale;
     tapeTrans = transform.GetChild(0);
     tapeTransOrigScale = tapeTrans.localScale;
@@ -131,7 +131,7 @@ public class tape : manipObject {
     // travels with the hash)
     if (!string.IsNullOrEmpty(f)) {
       string key = SampleIndex.PathOf(f);
-      uint h = 2166136261;
+      uint h = 2166136261; // FNV-1a hash: a stable colour per sample (string.GetHashCode isn't guaranteed to match between Mono, IL2CPP and platforms)
       foreach (char ch in key) h = (h ^ ch) * 16777619;
       setHue((h % PaletteSize) / (float)PaletteSize);
     }

@@ -34,7 +34,7 @@ public class clipPlayer : signalGenerator {
     toggleWaveDisplay(false);
   }
 
-  public GCHandle m_ClipHandle;
+  public GCHandle m_ClipHandle; // pinned by samplerLoad: the native code reads clipSamples by address
 
   public void LoadSamples(float[] samples, GCHandle _cliphandle, int channels) {
 

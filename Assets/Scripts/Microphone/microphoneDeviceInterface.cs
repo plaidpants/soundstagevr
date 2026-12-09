@@ -53,7 +53,7 @@ public class microphoneDeviceInterface : deviceInterface {
       outputplug = output.near;
       if (outputplug == null) {
         signal.freqBuffers.Clear();
-        System.GC.Collect();
+        System.GC.Collect(); // (original) free the mic's buffers at once; a short hitch, only when its cable is pulled
       }
     }
 

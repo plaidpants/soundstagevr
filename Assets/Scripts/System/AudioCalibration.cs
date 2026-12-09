@@ -32,7 +32,7 @@ public class AudioCalibration : MonoBehaviour {
 
   bool busy, cancel;
 
-  // ---- audio thread ----
+  // ---- audio thread ---- (volatile: shared with the main thread's coroutine without locks)
   volatile bool muting;
   volatile int armed;                     // 1: place the clicks from the next buffer on
   long sampleCount, firstClick, gapSamples;

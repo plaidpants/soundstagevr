@@ -66,6 +66,8 @@ public static class HandInput {
 
   static void Read(int i, OVRPlugin.Hand which) {
     Hand h = new Hand();
+    // Step.Render: the pose predicted for when this frame is shown (Step.Physics is for the
+    // physics step and lags); re-read just before rendering by platformSetup.OnBeforeRender
     if (OVRPlugin.GetHandState(OVRPlugin.Step.Render, which, ref state)) {
       h.tracked = (state.Status & OVRPlugin.HandStatus.HandTracked) != 0;
       h.inputValid = (state.Status & OVRPlugin.HandStatus.InputStateValid) != 0;

@@ -36,6 +36,9 @@ public class xmlSaveLoad {
   public static XmlSerializer Serializer {
     get { lock (cacheGate) { if (cached == null) cached = new XmlSerializer(typeof(xmlSaveLoad)); return cached; } }
   }
+  // An XmlSerializer for a type takes about a second to build the first time (it generates
+  // code for it). Built in the background at start-up, so the first save, load or
+  // multiplayer join doesn't freeze the picture.
   [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
   static void WarmUp() {
     System.Threading.ThreadPool.QueueUserWorkItem(_ => {

@@ -121,7 +121,7 @@ public class NetSampler : MonoBehaviour {
 
   static void Relay(NetSamplerMsg m, NetworkConnectionToClient from, int ch) {
     foreach (NetworkConnectionToClient c in NetworkServer.connections.Values)
-      if (c != null && c != from && c != NetworkServer.localConnection) c.Send(m, ch);
+      if (c != null && c != from && c != NetworkServer.localConnection) c.Send(m, ch); // not back to the sender, and not to the host's own client: the host already applied it
   }
 
   static void Apply(NetSamplerMsg m) {

@@ -79,7 +79,7 @@ public class cameraDeviceInterface : deviceInterface {
     if (!preview || rtCam == null || !rtCam.gameObject.activeInHierarchy) return;
     if (rtCam.targetTexture == null) return;
     int div = Mathf.Max(1, previewFrameDivisor);
-    if ((Time.frameCount + frameOffset) % div != 0) return;
+    if ((Time.frameCount + frameOffset) % div != 0) return; // frameOffset differs per camera: several cameras don't all render in the same frame
     if (!ScreenInView()) return;
     rtCam.Render();
   }

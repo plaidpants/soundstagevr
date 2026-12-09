@@ -58,6 +58,8 @@ public class audioSettingsManager : MonoBehaviour {
     }
 
     AudioSource[] sources = FindObjectsOfType<AudioSource>();
+    // AudioSettings.Reset restarts the audio system and stops every AudioSource: they're
+    // switched off before and on after, so they start playing again.
     for (int i = 0; i < sources.Length; i++) sources[i].enabled = false;
     AudioSettings.Reset(config);
     for (int i = 0; i < sources.Length; i++) sources[i].enabled = true;

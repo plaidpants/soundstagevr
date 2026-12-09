@@ -209,7 +209,7 @@ public class masterControl : MonoBehaviour {
   public void setEmissionLevel(int index) {
     emissionLevelIndex = ((index % emissionLevels.Length) + emissionLevels.Length) % emissionLevels.Length;
     PlayerPrefs.SetInt("emissionLevel", emissionLevelIndex);
-    Shader.SetGlobalFloat("_SSEmissionOffset", Mathf.Log(emissionLevels[emissionLevelIndex]));
+    Shader.SetGlobalFloat("_SSEmissionOffset", Mathf.Log(emissionLevels[emissionLevelIndex])); // a log: the glow shaders compute exp(gain * 5 + offset), so this multiplies brightness
     emissionBrightness = emissionLevels[emissionLevelIndex];
     Debug.Log("[masterControl] glow brightness " + Mathf.RoundToInt(emissionLevels[emissionLevelIndex] * 100) + "%");
   }
@@ -334,6 +334,8 @@ public class masterControl : MonoBehaviour {
   // against it, and joined headsets take the host's count)
   public long measureCount;
   public void AddMeasures(long n) { System.Threading.Interlocked.Add(ref measureCount, n); }
+  // volatile flags hand a request from the main thread to the audio thread: the value is
+  // written first, then the flag; OnAudioFilterRead takes it at the start of a buffer.
   volatile bool clockAdjustPending;
   double clockAdjust;
   public void AdjustClock(double seconds) {

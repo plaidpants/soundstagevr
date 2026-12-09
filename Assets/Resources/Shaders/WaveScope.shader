@@ -37,7 +37,7 @@ Properties {
 SubShader {
 	Tags { "SSGlow"="WaveScope" "Queue"="Transparent" "IgnoreProjector"="True" "RenderType"="SSGlowWaveScope" }
 	Blend One One // was SrcAlpha One; alpha folded into rgb in frag (see below)
-	ColorMask RGB
+	ColorMask RGB // never writes alpha: with passthrough the eye buffer's alpha is what shows the real room
 	Cull Off Lighting Off ZWrite Off
 
 	Pass {

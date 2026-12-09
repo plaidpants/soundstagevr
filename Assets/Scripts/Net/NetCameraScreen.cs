@@ -18,7 +18,7 @@ public static class NetCameraScreen {
     if (dev == null || dev.netId == 0 || cam == null || cam.screenTrans == null) return;
     Transform t = cam.screenTrans;
     NetCameraScreenMsg m = new NetCameraScreenMsg { netId = dev.netId, p = t.localPosition, r = t.localRotation, s = t.localScale };
-    if (NetworkServer.active) Relay(m, null);
+    if (NetworkServer.active) Relay(m, null); // the host: it happened here, so just pass it on (to everyone)
     else if (NetworkClient.isConnected) NetworkClient.Send(m);
   }
 
@@ -32,7 +32,7 @@ public static class NetCameraScreen {
 
   static void Relay(NetCameraScreenMsg m, NetworkConnectionToClient from) {
     foreach (NetworkConnectionToClient c in NetworkServer.connections.Values)
-      if (c != null && c != from && c != NetworkServer.localConnection) c.Send(m);
+      if (c != null && c != from && c != NetworkServer.localConnection) c.Send(m); // not back to the sender, and not to the host's own client: the host already applied it
   }
 
   static void Apply(NetCameraScreenMsg m) {

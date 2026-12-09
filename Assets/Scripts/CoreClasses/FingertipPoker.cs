@@ -12,7 +12,9 @@ public class FingertipPoker : MonoBehaviour {
   public manipulator owner;
   readonly HashSet<manipObject> touching = new HashSet<manipObject>();
 
-  // TEMP debug: draw each touch sphere (dim when idle, bright while touching something).
+  // The yellow fingertip spheres: each touch sphere drawn (dim when idle, bright while
+  // touching something). Started as a debug aid; kept on purpose, players like seeing
+  // where their touch points are. Always drawn over the real hand in passthrough.
   public static bool showDebugSpheres = true;
   Material debugMat;
   static readonly Color idleColor = new Color(0.10f, 0.10f, 0.02f, 0.5f);

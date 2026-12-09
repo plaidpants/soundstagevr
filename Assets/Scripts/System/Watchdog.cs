@@ -24,7 +24,7 @@ using System.Threading;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
 
-[DefaultExecutionOrder(-32000)]
+[DefaultExecutionOrder(-32000)] // first in the frame, so its timestamps bracket all the other scripts
 public class Watchdog : MonoBehaviour {
   public const double StuckAfter = 5, ReportEvery = 30;
 

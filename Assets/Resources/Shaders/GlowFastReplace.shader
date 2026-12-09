@@ -13,7 +13,7 @@ Shader "Hidden/SoundStage/GlowFastReplace" {
 	SubShader {
 		Tags { "RenderType"="Opaque" }
 		Pass {
-			ZWrite On
+			ZWrite On // so glow behind this object is hidden
 			ColorMask RGB
 			CGPROGRAM
 			#pragma vertex vert

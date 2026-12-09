@@ -413,7 +413,7 @@ public class waveTranscribeRecorder : signalGenerator {
 
         curBufferIndex = (curBufferIndex + 2);
         if (curBufferIndex >= virtualBufferLength) {
-          curBufferIndex = 0; //NOT RIGHT
+          curBufferIndex = 0; // (the original's "NOT RIGHT") end of the recording: back to the start and stopped, like a tape rewound
           Stop();
         }
 

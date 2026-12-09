@@ -125,7 +125,7 @@ public class NetTimelines : MonoBehaviour {
     Pack(add, out m.addTrack, out m.addIn, out m.addOut);
     Pack(rem, out m.remTrack, out m.remIn, out m.remOut);
     Debug.Log("[NetTimelines] " + d.name + ": " + add.Count + " notes added, " + rem.Count + " removed here (" + now.Count + " in all): sending");
-    if (NetworkServer.active) Relay(m, null);
+    if (NetworkServer.active) Relay(m, null); // the host: it happened here, so just pass it on (to everyone)
     else NetworkClient.Send(m);
   }
 
@@ -144,7 +144,7 @@ public class NetTimelines : MonoBehaviour {
 
   static void Relay(NetTimelineNotesMsg m, NetworkConnectionToClient from) {
     foreach (NetworkConnectionToClient c in NetworkServer.connections.Values)
-      if (c != null && c != from && c != NetworkServer.localConnection) c.Send(m);
+      if (c != null && c != from && c != NetworkServer.localConnection) c.Send(m); // not back to the sender, and not to the host's own client: the host already applied it
   }
 
   static void Apply(NetTimelineNotesMsg m) {

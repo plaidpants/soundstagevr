@@ -688,7 +688,7 @@ public class wirePanelComponentInterface : componentInterface {
   void LateUpdate() {
     UpdateFps();
     if (brightTitleToFit != null && brightTitleToFit.gameObject.activeInHierarchy) FitBrightTitle();
-    if (buttons == null || Time.frameCount % 120 == 0) buttons = GetComponentsInChildren<uiPanelSinglePress>(true);
+    if (buttons == null || Time.frameCount % 120 == 0) buttons = GetComponentsInChildren<uiPanelSinglePress>(true); // re-listed now and then: buttons are cloned at run time
     foreach (uiPanelSinglePress b in buttons) {
       if (b == null || b.label == null || !b.label.gameObject.activeInHierarchy) continue;
       if (midipanel != null && b.transform.parent != midipanel.transform.parent) continue; // (NetCodeDialog fits its own)
@@ -717,7 +717,8 @@ public class wirePanelComponentInterface : componentInterface {
     if (!on) return;
     if (ID == -2) //okay
     {
-      rootMenu.cancelFileMenu(); //not right
+      rootMenu.cancelFileMenu(); // (the original's "not right") OKAY closes settings through the pause menu's
+                                 // cancel, which puts it back on its main page: works, just borrowed from the file menu
       transform.gameObject.SetActive(false);
     } else if (ID == 3) {
       masterControl.instance.toggleHandles(!masterControl.instance.handlesEnabled);

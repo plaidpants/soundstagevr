@@ -108,7 +108,7 @@ public static class NetLimits {
   // sent to the local connection - see ServerWelcome)
   static void Broadcast(NetLimitMsg m) {
     foreach (NetworkConnectionToClient c in NetworkServer.connections.Values)
-      if (c != null && c != NetworkServer.localConnection) c.Send(m);
+      if (c != null && c != NetworkServer.localConnection) c.Send(m); // not back to the sender, and not to the host's own client: the host already applied it
     OnClient(m);
   }
 

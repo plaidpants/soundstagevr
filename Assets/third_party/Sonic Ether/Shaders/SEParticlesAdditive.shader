@@ -12,7 +12,7 @@ Category {
 	Tags { "SSGlow"="Additive" "Queue"="Transparent" "IgnoreProjector"="True" "RenderType"="SSGlowAdditive" }
 	Blend One One // was SrcAlpha One; alpha folded into rgb in frag (see below)
 	AlphaTest Greater .01
-	ColorMask RGB
+	ColorMask RGB // never writes alpha: with passthrough the eye buffer's alpha is what shows the real room
 	Offset -2, -32 // glow shells sit on or just outside opaque bodies (sequencer cubes, speaker rim); pull them forward to avoid z-fighting
 	Cull Off Lighting Off ZWrite Off Fog { Color (0,0,0,0) }
 	

@@ -128,7 +128,7 @@ public static class AudioLatency {
     }
     AudioConfiguration c = AudioSettings.GetConfiguration();
     c.dspBufferSize = want;
-    bool ok = AudioSettings.Reset(c);
+    bool ok = AudioSettings.Reset(c); // restarts the whole audio system: only at start-up, before anything plays
     AudioSettings.GetDSPBufferSize(out int len2, out int num2);
     Debug.Log("[Audio] DSP buffer " + len + " x " + num + " -> " + len2 + " x " + num2 + " at " + AudioSettings.outputSampleRate +
               " Hz (" + (ok ? "ok" : "Reset failed") + "), about " + Mathf.RoundToInt(len2 * num2 * 1000f / AudioSettings.outputSampleRate) + " ms queued");

@@ -20,7 +20,7 @@ public static class NetRecorders {
     if (dev == null || dev.netId == 0 || string.IsNullOrEmpty(file)) return;
     var m = new NetRecorderSaveMsg { netId = dev.netId, label = label, file = file };
     Debug.Log("[NetRecorders] saved " + label + " on " + dev.name + ": sending it to the other players");
-    if (NetworkServer.active) Relay(m, null);
+    if (NetworkServer.active) Relay(m, null); // the host: it happened here, so just pass it on (to everyone)
     else NetworkClient.Send(m);
   }
 
@@ -34,7 +34,7 @@ public static class NetRecorders {
 
   static void Relay(NetRecorderSaveMsg m, NetworkConnectionToClient from) {
     foreach (NetworkConnectionToClient c in NetworkServer.connections.Values)
-      if (c != null && c != from && c != NetworkServer.localConnection) c.Send(m);
+      if (c != null && c != from && c != NetworkServer.localConnection) c.Send(m); // not back to the sender, and not to the host's own client: the host already applied it
   }
 
   static void Apply(NetRecorderSaveMsg m) {

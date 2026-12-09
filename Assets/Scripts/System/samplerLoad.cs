@@ -38,6 +38,8 @@ public class samplerLoad : MonoBehaviour {
 
   public float[] clipSamples;
 
+  // The samples are pinned (GCHandle, Pinned) so the native player can read them by address
+  // (AddrOfPinnedObject) without the garbage collector moving the array; freed on unload.
   GCHandle m_ClipHandle;
 
   void Awake() {
@@ -54,7 +56,7 @@ public class samplerLoad : MonoBehaviour {
   }
 
   void Start() {
-    deck.gameObject.layer = 14;
+    deck.gameObject.layer = 14; // "tapedeck": only tapes (layer 13) collide with it
   }
 
   public bool hasTape() {

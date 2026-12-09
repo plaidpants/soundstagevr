@@ -19,6 +19,11 @@ using System.Xml.Serialization;
 using Mirror;
 using UnityEngine;
 
+// Mirror messages are structs; Mirror's Weaver writes their serializers at compile time.
+// Changing any message's fields (in any Net/ file) changes the network version
+// (NetSession.Handshake), so builds from before the change no longer find this one.
+// The pattern in every Net/ file: a player sends to the host, the host applies it and
+// relays it to everyone else; the host's own changes are just relayed.
 public struct NetPatchMsg : NetworkMessage { public byte[] patch; public int[] ids; public int nextId; }
 // host migration: your place in line to take over if the host leaves (1 = next host)
 public struct NetSuccessionMsg : NetworkMessage { public int rank; }
@@ -79,7 +84,7 @@ public static class NetSync {
     if (!NetworkServer.active) return;
     var conns = new List<NetworkConnectionToClient>();
     foreach (NetworkConnectionToClient c in NetworkServer.connections.Values)
-      if (c != NetworkServer.localConnection && c.isReady) conns.Add(c);
+      if (c != NetworkServer.localConnection && c.isReady) conns.Add(c); // not back to the sender, and not to the host's own client: the host already applied it
     // PCs first (they never sleep: 2026-11-27), then join order
     conns.Sort((a, b) => {
       bool pa = IsPc(a), pb = IsPc(b);
@@ -616,7 +621,7 @@ public static class NetSync {
       string xml = Encoding.UTF8.GetString(b);
       if (xml.IndexOf(SampleIndex.Tag, System.StringComparison.Ordinal) >= 0) b = Encoding.UTF8.GetBytes(SampleIndex.Normalize(xml));
       unchecked {
-        int h = (int)2166136261;
+        int h = (int)2166136261; // FNV-1a: the same on every machine and platform (Quest IL2CPP, PC Mono)
         for (int i = 0; i < b.Length; i++) h = (h ^ b[i]) * 16777619;
         return h;
       }
