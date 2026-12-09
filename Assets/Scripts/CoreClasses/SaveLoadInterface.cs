@@ -12,6 +12,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// SaveLoadInterface: saving and loading patches. BuildSet collects every device's
+// GetData() and every plug into an xmlSaveLoad; Load / LoadFromSet clears the scene,
+// spawns each device from its prefab and calls its Load(data), then reconnects the cables
+// by jack ID (LoadPlugs). Copy() duplicates a device in the hand. InstrumentData (below) is
+// the base of every device's save data: add a subclass and an [XmlInclude] for a new
+// device. Saving also keeps samples received from other players (SessionSamples).
+
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;

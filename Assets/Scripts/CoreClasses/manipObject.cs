@@ -12,6 +12,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// manipObject: anything a hand can touch, select and grab - every control (dial, slider,
+// button, key...), jacks, plugs, tapes and the handles that move whole devices. The
+// manipulator calls setSelect / setGrab; subclasses react in setState, follow the hand in
+// grabUpdate / selectUpdate, and get fingertip touches through onTouch (TouchTracker).
+// netLocked: another player is holding it in multiplayer.
+
 using UnityEngine;
 using System.Collections;
 

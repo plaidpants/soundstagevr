@@ -12,6 +12,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// xmlSaveLoad: a saved patch - the scene settings (BPM, glow, environment...), every
+// device's InstrumentData (InstrumentList) and every cable (PlugList) - and its XML file
+// format (XmlSerializer; the device data classes are listed with [XmlInclude] in
+// SaveLoadInterface.cs). ToBytes / FromBytes give the gzipped form multiplayer sends.
+// Old saves are brought up to date by xmlUpdate.cs.
+
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;

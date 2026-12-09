@@ -12,6 +12,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// The base classes of devices and their parts (see docs/ARCHITECTURE.md):
+// * componentInterface: anything controls report to - hit (buttons, keys, switches),
+//   onSelect, onGrab, onTimelineEvent, each with the control's ID.
+// * deviceInterface: the root of every device prefab - MIDI callbacks, GetData() / Load()
+//   for saving, and in Awake it adds DeviceLOD (distance detail) and NetDevice (multiplayer).
+
 using UnityEngine;
 using System.Collections;
 

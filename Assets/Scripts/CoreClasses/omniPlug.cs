@@ -12,6 +12,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// omniPlug: one end of a cable. A cable is two plugs (each knows otherPlug) and the line
+// between them, drawn by the plug that holds the LineRenderer (curved / straight /
+// invisible: masterControl.WireMode; a flowing pattern, red flicker when the signal runs
+// past full scale). A plug dropped near a free jack of the right direction snaps into it
+// (findClosestJack / OnCollisionEnter); pulled away from a jack, it disconnects. Saved as
+// PlugData (jack IDs) and synced by Net/NetCables.cs.
+
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;

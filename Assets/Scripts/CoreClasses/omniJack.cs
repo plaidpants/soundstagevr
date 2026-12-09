@@ -12,6 +12,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// omniJack: a socket on a device. An outgoing jack carries its own device's signal
+// generator (homesignal); an incoming jack's `signal` becomes the generator carried by the
+// cable plugged into it, and its device pulls audio from that (signalGenerator.Pull).
+// Grabbing a jack pulls out a new cable (two omniPlugs); grabbing a plugged jack takes
+// its plug. Jack colours come from a shared palette (MaterialCache). See
+// docs/ARCHITECTURE.md ("Sound").
+
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;

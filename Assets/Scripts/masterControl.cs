@@ -12,6 +12,16 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// masterControl: the app-wide singleton (masterControl.instance), in the scene.
+// * The clock: BPM, measure phase and count, advanced sample by sample in
+//   OnAudioFilterRead; beatUpdateEvent / beatResetEvent drive the sequencers (through
+//   beatTracker). Multiplayer nudges it with AdjustClock / SlewClock (Net/NetClock.cs).
+// * Glow (quality, level, brightness: ApplyGlow / GlowFast or the Sonic Ether bloom),
+//   wire display mode, environment, passthrough state, the current platform.
+// * Save folders (SaveDir and the samples / recordings paths; see STORAGE.md) and opening
+//   them in Explorer on the PC.
+// More in docs/ARCHITECTURE.md.
+
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;

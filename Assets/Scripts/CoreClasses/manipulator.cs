@@ -12,6 +12,16 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// manipulator: one hand (controllerIndex 0 = left, 1 = right), on each controller of the
+// rig. Its grab collider at the tip touches manipObjects (controls, jacks, plugs, device
+// handles); the nearest one is selected, and the trigger grabs it (manipObject.setState),
+// after which the object follows the hand (grabUpdate). Also: copy / delete (B), the menu
+// button, the controller model and its help labels, and held tools (drumsticks, maracas).
+// Input: QuestInput for controllers (names inverted: "...R" is the LEFT controller),
+// HandInput in hands mode (SetHandsMode: grab point at the pinch, index pinch = trigger,
+// pinky pinch = menu), DesktopMode's mouse / touch on the PC and phone (pointerMode: picked
+// by ray, pointerTarget). See docs/ARCHITECTURE.md.
+
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;

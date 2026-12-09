@@ -185,8 +185,18 @@ For multiplayer problems, logs from every machine in the session help most.
 
 ## Building from source
 
-* **Unity 2022.3.62f3** with Android Build Support (for the Quest) and Windows Build
-  Support (IL2CPP or Mono) for the PC. Open the project and the `main` scene.
+* **Unity 2022.3.62f3** with Android Build Support (for the Quest and phones) and Windows
+  Build Support for the PC. Open the project and the `main` scene.
+* **Meta XR Core SDK 201** comes through the Package Manager from Meta's scoped registry
+  (`https://npm.developer.oculus.com`, already in `Packages/manifest.json`); it's the last
+  release for Unity 2022.3. Answer **No** if Unity offers to enable the Input System's native
+  backends: the project uses the old Input Manager.
+* **The *SoundStage* menu** in the Editor builds everything without touching the project's
+  settings: *Build Quest (dev, fast) + Run*, *Patch Quest*, *Build Quest (release)*, *Build
+  Phone (dev / release)* and *Build Windows (release)* (with the Editor on that platform;
+  switching platforms reimports the project, so the menu never does it). Release builds
+  are kept with their debug symbols in `BuildQuest/releases`, `BuildPhone/releases` and
+  `BuildWindows/releases`; upload the Quest symbols to Meta with the APK.
 * Samples are decoded by the app's own WAV reader and two MIT-licensed decoders included as
   source in `Assets/Plugins`: [NVorbis](https://github.com/NVorbis/NVorbis) (OGG) and
   [NLayer](https://github.com/naudio/NLayer) (MP3). Nothing from the Asset Store is needed
@@ -196,8 +206,10 @@ For multiplayer problems, logs from every machine in the session help most.
 * Quest: Android platform, Oculus XR plug-in on. PC: Windows platform; the Oculus XR
   plug-in on gives VR through the Meta runtime, and the build falls back to desktop mode
   when there's no headset. Phone: *SoundStage > Build Phone (release)* builds the same
-  project without VR as its own app and zips it for release (the settings are changed
-  for the build and put back afterwards).
+  project without VR as its own app and zips it for release (the XR loader, graphics API
+  and package name are changed for the build and put back afterwards). The phone build
+  adds ARCore (AR VIEW) and the MediaPipe hand tracker from `PhoneExtras/` (Gradle fetches
+  MediaPipe on the first phone build).
 * Multiplayer: every machine in a session needs a build of the same code — builds with
   different network messages don't see each other.
 * Internet multiplayer needs the project linked to a Unity Cloud project (Project Settings
@@ -208,6 +220,15 @@ For multiplayer problems, logs from every machine in the session help most.
   random, also in a multiplayer session — until it sees real input. It logs every action,
   status, per-device state and every error to `harness_<date>.log` next to the Player log.
 
+## Documentation
+
+For working on SoundStage or porting it:
+* [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — how the code is put together: devices, the audio graph, hands and input, saving, rendering, the settings panel, platforms
+* [docs/PORTING-NOTES.md](docs/PORTING-NOTES.md) — what it took to bring the 2017 PC release to Quest, PC and phone: what was measured, what didn't work, and the traps
+* [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md) — the network design
+* [CHANGELOG.md](CHANGELOG.md) — what changed in each release
+* [STORAGE.md](STORAGE.md) — where SoundStage keeps its files
+
 ## Included dependencies
 * [Mirror](https://github.com/MirrorNetworking/Mirror) — networking (multiplayer)
 * [Sonic Ether Natural Bloom & Dirty Lens](https://github.com/sonicether/SE-Natural-Bloom-Dirty-Lens) — the glow and bloom
@@ -215,7 +236,9 @@ For multiplayer problems, logs from every machine in the session help most.
 * [SharpZipLib](https://github.com/icsharpcode/SharpZipLib) — compression (saves, sample packs)
 * [NVorbis](https://github.com/NVorbis/NVorbis) (OGG) and [NLayer](https://github.com/naudio/NLayer) (MP3) — sample decoding, MIT licence, included as source in `Assets/Plugins`
 * [MIDI-dot-NET](https://github.com/jstnryan/midi-dot-net) — MIDI note names (MIDI input and output now use the Windows MIDI API directly)
-* [Meta XR / Oculus Integration](https://developer.oculus.com/downloads/package/unity-integration/) and the Unity Oculus XR plug-in — VR, hand tracking, passthrough, spatial audio
+* [Meta XR Core SDK](https://developers.meta.com/horizon/downloads/package/meta-xr-core-sdk/) 201 and the Unity Oculus XR plug-in — VR, hand tracking, passthrough, passthrough occlusion (Depth API); the Oculus Spatializer — spatial audio
+* [AR Foundation / Google ARCore XR Plugin](https://docs.unity3d.com/Packages/com.unity.xr.arcore@5.2/) — the phone's AR VIEW
+* [MediaPipe](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) hand landmarker (Apache 2.0; model in `PhoneExtras/`) — the phone's camera hand
 
 ## Credits
 

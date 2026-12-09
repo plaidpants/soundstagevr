@@ -12,6 +12,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// menuManager: the device menu that opens on the menu button. It builds one menuItem per
+// value of menuItem.deviceType (so adding a value adds a menu entry), laid out in rows;
+// each item loads its prefab from Resources/Prefabs/<deviceType> and its symbol from
+// Resources/Textures/<deviceType>Symbol, and grabbing it spawns the device (menuItem).
+// Also holds the reference copies used for spawning (refObjects) and the MIDI OUT toggle.
+
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
