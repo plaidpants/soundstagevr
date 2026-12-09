@@ -30,11 +30,11 @@ Properties {
 }
 
 SubShader {
-	Tags { "RenderType"="Opaque" }
+	Tags { "SSGlow"="EmissiveColumns" "RenderType"="SSGlowEmissiveColumns" }
 	LOD 200
 
 CGPROGRAM
-#pragma surface surf Lambert
+#pragma surface surf Lambert vertex:ssglowvert
 #pragma target 3.0
 
 sampler2D _MainTex;
@@ -47,8 +47,16 @@ float _Rows;
 float _Active; // 0 = display off (all black, like the old cleared texture)
 
 struct Input {
+	float ssGlowFade; // GlowFast fade (1 outside its glow camera)
 	float2 uv_MainTex;
 };
+
+float _SSGlowFadeEnd; // GlowFast: > 0 only while its glow camera renders: halos fade out toward that distance
+
+void ssglowvert (inout appdata_full v, out Input o) {
+	UNITY_INITIALIZE_OUTPUT(Input, o);
+	o.ssGlowFade = _SSGlowFadeEnd > 0 ? saturate((_SSGlowFadeEnd - length(UnityObjectToViewPos(v.vertex.xyz))) / (_SSGlowFadeEnd * 0.4)) : 1.0;
+}
 
 void surf (Input IN, inout SurfaceOutput o) {
 	float column = floor(frac(IN.uv_MainTex.x) * _Columns);
@@ -57,6 +65,8 @@ void surf (Input IN, inout SurfaceOutput o) {
 	half mask = (row <= h ? 1.0 : 0.0) * _Active;
 	o.Albedo = mask * _DiffuseColor.rgb;
 	o.Emission = _EmissionColor.rgb * mask * (exp(_EmissionGain * 10.0f + _SSEmissionOffset));
+	o.Albedo *= IN.ssGlowFade;
+	o.Emission *= IN.ssGlowFade;
 	o.Alpha = _DiffuseColor.a;
 }
 ENDCG

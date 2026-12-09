@@ -35,16 +35,18 @@ Properties {
 }
 
 SubShader {
-	Tags { "Queue"="Transparent" "IgnoreProjector"="True" "RenderType"="Transparent" }
+	Tags { "SSGlow"="WaveScope" "Queue"="Transparent" "IgnoreProjector"="True" "RenderType"="SSGlowWaveScope" }
 	Blend One One // was SrcAlpha One; alpha folded into rgb in frag (see below)
 	ColorMask RGB
 	Cull Off Lighting Off ZWrite Off
 
 	Pass {
+		Name "GLOW" // (GlowFast draws this pass by name: Resources/Shaders/GlowFastReplace)
 		CGPROGRAM
 		#pragma vertex vert
 		#pragma fragment frag
 		#include "UnityCG.cginc"
+		float _SSGlowFadeEnd; // GlowFast: > 0 only while its glow camera renders: halos fade out toward that distance
 
 		sampler2D _WaveTex;
 		half4 _TintColor;
@@ -79,6 +81,7 @@ SubShader {
 			UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
 			o.vertex = UnityObjectToClipPos(v.vertex);
 			o.color = v.color;
+			if (_SSGlowFadeEnd > 0) o.color *= saturate((_SSGlowFadeEnd - length(UnityObjectToViewPos(v.vertex.xyz))) / (_SSGlowFadeEnd * 0.4)); // (from 60% of it to 0 at it)
 			o.uv = v.texcoord;
 			return o;
 		}

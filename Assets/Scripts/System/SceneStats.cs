@@ -78,8 +78,8 @@ public class SceneStats : MonoBehaviour {
                 " gameObjects=" + FindObjectsOfType<Transform>().Length + " renderers=" + renderers +
                 " behaviours=" + FindObjectsOfType<MonoBehaviour>().Length +
                 " devices=" + GameObject.FindGameObjectsWithTag("instrument").Length +
-                " glow=" + (masterControl.instance != null && masterControl.instance.mainGlowShader != null && masterControl.instance.mainGlowShader.enabled ?
-                            (masterControl.instance.glowQuality == 2 ? "high" : "low") : "off") +
+                " glow=" + (masterControl.instance != null && masterControl.instance.glowVal > 0.001f ?
+                            masterControl.GlowQualityName(masterControl.instance.glowQuality).ToLower() : "off") +
                 " passthrough=" + (passthroughControl.instance != null && passthroughControl.instance.isOn) + " sharedMats=" + MaterialCache.Count);
       timer = 0; frames = 0; frameTimeSum = 0; frameTimeMax = 0;
     }

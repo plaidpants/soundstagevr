@@ -68,12 +68,33 @@ public class QuestPerformanceSetup : MonoBehaviour {
     ApplyRefreshRate();
   }
 
-  public static bool DynamicResolution {
-    get { return PlayerPrefs.GetInt("dynamicResolution", 1) == 1; } // AUTO by default (2026-12-08)
+  // RESOLUTION setting: 0 FIXED (1.0), 1 AUTO (our stepped version, default), 2 META
+  // (Meta's per-frame dynamic resolution, 2026-12-09: works with GLOW QUALITY FAST or the
+  // glow off; with the HIGH / LOW bloom it falls back to AUTO, see ApplyDynamicResolution)
+  public const int ResFixed = 0, ResAuto = 1, ResMeta = 2;
+  public static int ResolutionMode {
+    get { return Mathf.Clamp(PlayerPrefs.GetInt("dynamicResolution", ResAuto), 0, 2); } // AUTO by default (2026-12-08)
+  }
+  public static bool DynamicResolution { get { return ResolutionMode != ResFixed; } }
+
+  // What runs: META only while the bloom isn't (it reads the whole eye texture)
+  static bool BloomOn {
+    get { return masterControl.instance != null && masterControl.instance.mainGlowShader != null && masterControl.instance.mainGlowShader.enabled; }
+  }
+  public static int EffectiveResolutionMode {
+    get { return ResolutionMode == ResMeta && BloomOn ? ResAuto : ResolutionMode; }
   }
 
-  public static void ToggleDynamicResolution() {
-    PlayerPrefs.SetInt("dynamicResolution", DynamicResolution ? 0 : 1);
+  // AUTO -> META -> FIXED -> AUTO
+  public static void CycleResolution() {
+    int m = ResolutionMode;
+    PlayerPrefs.SetInt("dynamicResolution", m == ResAuto ? ResMeta : m == ResMeta ? ResFixed : ResAuto);
+    ApplyDynamicResolution();
+  }
+
+  // masterControl calls this when the glow changes (META may have to give way to AUTO)
+  public static void GlowChanged() {
+    if (!Available) return; // (phone / PC: no headset, and no OVRPlugin on the phone)
     ApplyDynamicResolution();
   }
 
@@ -156,14 +177,39 @@ public class QuestPerformanceSetup : MonoBehaviour {
   static readonly float[] scaleSteps = { .7f, .8f, .9f, 1f, 1.1f, 1.2f };
   static int scaleStep = 3; // 1.0
 
+  // META (2026-12-09): OVRManager moves XRSettings.renderViewportScale every frame toward
+  // the runtime's recommended resolution (32 pixels a frame), within 0.7-1.2, with the eye
+  // textures allocated at 1.2; no reallocation, so no hitch. GlowFast's overlay draws
+  // within the camera's viewport, so it follows the scaled area.
+  static int appliedMode = -1;
+
   static void ApplyDynamicResolution() {
     OVRManager m = OVRManager.instance;
     if (m == null || !OVRManager.isHmdPresent) return;
-    if (m.enableDynamicResolution) m.enableDynamicResolution = false; // (never Meta's: see above)
-    if (XRSettings.renderViewportScale != 1f) XRSettings.renderViewportScale = 1f;
-    if (!DynamicResolution) scaleStep = 3;
-    SetScale(scaleSteps[scaleStep], DynamicResolution ? "dynamic resolution on" : "dynamic resolution off");
+    int mode = EffectiveResolutionMode;
+    float max = scaleSteps[scaleSteps.Length - 1];
+    m.quest2MinDynamicResolutionScale = m.quest3MinDynamicResolutionScale = m.minDynamicResolutionScale = scaleSteps[0];
+    m.quest2MaxDynamicResolutionScale = m.quest3MaxDynamicResolutionScale = m.maxDynamicResolutionScale = max;
+    if (mode == ResMeta) {
+      if (!m.enableDynamicResolution) m.enableDynamicResolution = true;
+      SetScale(max, "META dynamic resolution");
+    } else {
+      if (m.enableDynamicResolution) m.enableDynamicResolution = false;
+      if (XRSettings.renderViewportScale != 1f) {
+        XRSettings.renderViewportScale = 1f;
+        ScalableBufferManager.ResizeBuffers(1f, 1f);
+      }
+      if (mode == ResFixed) scaleStep = 3;
+      SetScale(scaleSteps[scaleStep], mode == ResAuto ? "AUTO dynamic resolution" : "FIXED resolution");
+    }
+    if (mode != appliedMode) {
+      appliedMode = mode;
+      Debug.Log("[QuestPerformanceSetup] resolution " + ModeName(mode) +
+                (mode != ResolutionMode ? " (META chosen, but the bloom glow is on)" : ""));
+    }
   }
+
+  public static string ModeName(int mode) { return mode == ResMeta ? "META" : mode == ResAuto ? "AUTO" : "FIXED"; }
 
   static void SetScale(float scale, string why) {
     if (Mathf.Approximately(XRSettings.eyeTextureResolutionScale, scale)) return;
@@ -186,7 +232,7 @@ public class QuestPerformanceSetup : MonoBehaviour {
   int statsFrames, slowFrames, timedFrames;
   float stepAt;
   int stepFrames, stepSlow, roomyWindows;
-  float stepGpuSum; int stepGpuN;
+  float stepGpuSum, stepCpuSum; int stepGpuN;
 
   void Update() {
     if (!OVRManager.isHmdPresent) return;
@@ -203,21 +249,21 @@ public class QuestPerformanceSetup : MonoBehaviour {
         timedFrames++;
         cpuSum += cpu.Value; gpuSum += gpu.Value;
         cpuMax = Mathf.Max(cpuMax, cpu.Value); gpuMax = Mathf.Max(gpuMax, gpu.Value);
-        stepGpuSum += gpu.Value; stepGpuN++;
+        stepGpuSum += gpu.Value; stepCpuSum += cpu.Value; stepGpuN++;
       }
     }
 
     if (Time.unscaledTime >= stepAt) {
-      if (stepAt > 0 && DynamicResolution && hz > 0) AutoStep(hz);
+      if (stepAt > 0 && EffectiveResolutionMode == ResAuto && hz > 0) AutoStep(hz);
       stepAt = Time.unscaledTime + 2f;
-      stepFrames = stepSlow = 0; stepGpuSum = 0; stepGpuN = 0;
+      stepFrames = stepSlow = 0; stepGpuSum = stepCpuSum = 0; stepGpuN = 0;
     }
 
     if (Time.unscaledTime < statsAt) return;
     if (statsAt > 0)
       Debug.Log("[QuestPerformanceSetup] " + (statsFrames / 15f).ToString("F1") + " fps at " + hz + " Hz, " + slowFrames +
                 " slow frame(s); render scale " + minScale.ToString("F2") + "-" + maxScale.ToString("F2") +
-                (DynamicResolution ? " (auto)" : " (fixed)") +
+                " (" + ModeName(EffectiveResolutionMode).ToLower() + ")" +
                 (timedFrames > 0 ? "; cpu " + (cpuSum / timedFrames).ToString("F1") + " ms (max " + cpuMax.ToString("F1") +
                  "), gpu " + (gpuSum / timedFrames).ToString("F1") + " ms (max " + gpuMax.ToString("F1") + ")" : "; no cpu/gpu times") +
                 (OVRPlugin.gpuUtilSupported ? ", gpu util " + (OVRPlugin.gpuUtilLevel * 100).ToString("F0") + "%" : "") +
@@ -229,9 +275,11 @@ public class QuestPerformanceSetup : MonoBehaviour {
 
   void AutoStep(float hz) {
     float budget = 1000f / hz;
-    float gpu = stepGpuN > 0 ? stepGpuSum / stepGpuN : -1;
+    float gpu = stepGpuN > 0 ? stepGpuSum / stepGpuN : -1, cpu = stepGpuN > 0 ? stepCpuSum / stepGpuN : -1;
     bool missing = stepSlow > stepFrames / 20; // more than 5% of frames late
-    bool gpuBound = gpu < 0 || gpu > budget * .9f; // (without GPU times, assume the GPU)
+    // (without GPU times, assume the GPU). Not when the CPU is over budget too: then a
+    // lower resolution doesn't help (2026-12-09: a 33-device scene, CPU 18-24 ms, sat at 0.7)
+    bool gpuBound = (gpu < 0 || gpu > budget * .9f) && !(cpu > budget);
     if (missing && gpuBound && scaleStep > 0) {
       // well over budget (the glow just turned on, a big patch came into view): two steps
       scaleStep = Mathf.Max(0, scaleStep - (gpu > budget * 1.25f ? 2 : 1));

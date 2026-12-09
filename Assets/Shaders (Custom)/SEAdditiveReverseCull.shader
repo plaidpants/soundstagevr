@@ -23,7 +23,7 @@ Properties {
 }
 
 Category {
-	Tags { "Queue"="Transparent" "IgnoreProjector"="True" "RenderType"="Transparent" }
+	Tags { "SSGlow"="AdditiveReverseCull" "Queue"="Transparent" "IgnoreProjector"="True" "RenderType"="SSGlowAdditiveReverseCull" }
 	Blend One One // was SrcAlpha One; alpha folded into rgb in frag (see below)
 	AlphaTest Greater .01
 	ColorMask RGB
@@ -31,6 +31,7 @@ Category {
 	
 	SubShader {
 		Pass {
+		Name "GLOW" // (GlowFast draws this pass by name: Resources/Shaders/GlowFastReplace)
 		
 			CGPROGRAM
 			#pragma vertex vert
@@ -38,6 +39,7 @@ Category {
 			#pragma multi_compile_particles
 
 			#include "UnityCG.cginc"
+			float _SSGlowFadeEnd; // GlowFast: > 0 only while its glow camera renders: halos fade out toward that distance
 
 			sampler2D _MainTex;
 			half4 _TintColor;
@@ -73,6 +75,7 @@ Category {
 				COMPUTE_EYEDEPTH(o.projPos.z);
 				#endif
 				o.color = v.color;
+				if (_SSGlowFadeEnd > 0) o.color *= saturate((_SSGlowFadeEnd - length(UnityObjectToViewPos(v.vertex.xyz))) / (_SSGlowFadeEnd * 0.4)); // (from 60% of it to 0 at it)
 				o.texcoord = TRANSFORM_TEX(v.texcoord,_MainTex);
 				return o;
 			}

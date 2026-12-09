@@ -99,6 +99,7 @@ public class wirePanelComponentInterface : componentInterface {
     UpdateEnvironmentLabels();
     LayoutLowerRows();
     CreateVersionLabel();
+    CreateFpsLabel();
     UpdateLockLabels(); // (MIDI OUT: menuManager has read its setting by now)
 
   }
@@ -170,6 +171,64 @@ public class wirePanelComponentInterface : componentInterface {
     g.transform.localScale = src.localScale * .7f;
     g.GetComponent<TextMesh>().text = "SOUNDSTAGE " + Application.version;
   }
+
+  // (2026-12-09) The frame rate actually reached, above FRAME RATE / RESOLUTION, so the
+  // effect of those settings (and MSAA, glow) can be seen: "72 FPS OF 72 HZ  RES 1.1" on
+  // a headset (green when it keeps up with the display, red when it falls behind),
+  // "60 FPS" on the phone and PC. Counted over half a second while the menu is open, so
+  // it includes the menu's own cost.
+  TextMesh fpslabel;
+  float fpsStart, fpsWidth;
+  int fpsFrames;
+
+  void CreateFpsLabel() {
+    Transform src = transform.Find("WireLabel");
+    if (src == null || midipanel == null) return;
+    GameObject g = Instantiate(src.gameObject, src.parent, false);
+    g.name = "fpsLabel";
+    NetCodeDialog.MeasureButton(midipanel, out float w, out float cx);
+    Vector3 p = src.localPosition;
+    p.x = midipanel.transform.localPosition.x + cx;
+    p.y = AboveTop(fpspanel != null ? 9 : 7, 0).y; // above RESOLUTION, or where FRAME RATE would be
+    g.transform.localPosition = p;
+    g.transform.localScale = src.localScale * .7f;
+    fpslabel = g.GetComponent<TextMesh>();
+    fpslabel.anchor = TextAnchor.MiddleCenter;
+    fpslabel.alignment = TextAlignment.Center;
+    fpslabel.text = "";
+    fpsWidth = w;
+  }
+
+  void UpdateFps() {
+    if (fpslabel == null) return;
+    float now = Time.unscaledTime;
+    if (fpsStart <= 0) { fpsStart = now; fpsFrames = 0; return; }
+    fpsFrames++;
+    float dt = now - fpsStart;
+    if (dt < .5f) return;
+    float fps = fpsFrames / dt;
+    fpsStart = now;
+    fpsFrames = 0;
+    float hz = QuestPerformanceSetup.Available ? OVRPlugin.systemDisplayFrequency : 0;
+    string t = Mathf.RoundToInt(fps) + " FPS";
+    if (hz > 0)
+      t += " OF " + Mathf.RoundToInt(hz) + " HZ  RES " + (UnityEngine.XR.XRSettings.eyeTextureResolutionScale * UnityEngine.XR.XRSettings.renderViewportScale).ToString("F2");
+    if (fpslabel.text == t) return;
+    fpslabel.text = t;
+    SetTextColor(fpslabel, hz <= 0 || fps >= hz * .95f ? colorGreen : colorRed);
+    UpdatePerfLabels(); // (RESOLUTION shows META (AUTO) while the bloom glow is on)
+    // keep it within the button column's width
+    fpslabel.transform.localScale = fpsBaseScale == Vector3.zero ? (fpsBaseScale = fpslabel.transform.localScale) : fpsBaseScale;
+    Renderer r = fpslabel.GetComponent<Renderer>();
+    if (r != null && fpsWidth > 0) {
+      Bounds lb = r.localBounds;
+      Vector3 a = transform.InverseTransformPoint(fpslabel.transform.TransformPoint(lb.min));
+      Vector3 b = transform.InverseTransformPoint(fpslabel.transform.TransformPoint(lb.max));
+      float w = Mathf.Abs(b.x - a.x);
+      if (w > fpsWidth && w > 1e-5f) fpslabel.transform.localScale *= fpsWidth / w;
+    }
+  }
+  Vector3 fpsBaseScale;
 
   // The multiplayer status line: a text, not a button, under MULTIPLAYER ON / OFF.
   void CreateNetStatusLabel() {
@@ -282,6 +341,7 @@ public class wirePanelComponentInterface : componentInterface {
 
   void OnEnable() {
     clearArmedUntil = 0;
+    fpsStart = 0; // (frames aren't counted while the menu is closed)
     UpdateSharedSamplesLabel(); // the size may have changed while the menu was closed
   }
 
@@ -479,9 +539,10 @@ public class wirePanelComponentInterface : componentInterface {
       fpspanel.newColor(colorGreen);
     }
     if (respanel != null) {
-      bool d = QuestPerformanceSetup.DynamicResolution;
-      respanel.label.text = "RESOLUTION: " + (d ? "AUTO" : "FIXED");
-      respanel.newColor(d ? colorGreen : colorRed);
+      int chosen = QuestPerformanceSetup.ResolutionMode, runs = QuestPerformanceSetup.EffectiveResolutionMode;
+      respanel.label.text = "RESOLUTION: " + QuestPerformanceSetup.ModeName(chosen) +
+                            (runs != chosen ? " (" + QuestPerformanceSetup.ModeName(runs) + ")" : ""); // META with the bloom: runs AUTO
+      respanel.newColor(chosen != QuestPerformanceSetup.ResFixed ? colorGreen : colorRed);
     }
   }
 
@@ -519,15 +580,18 @@ public class wirePanelComponentInterface : componentInterface {
     }
   }
 
-  // GLOW: the button steps HIGH -> LOW -> OFF; OFF is the GLOW LEVEL slider at the bottom
-  // (the slider can turn it off too), and HIGH from OFF brings the last level back.
+  // GLOW: the button steps FAST -> HIGH -> LOW -> OFF; OFF is the GLOW LEVEL slider at the
+  // bottom (the slider can turn it off too), and FAST from OFF brings the last level back.
+  // (FAST = GlowFast, 2026-12-09; HIGH / LOW = the original bloom)
   static bool GlowOff { get { return masterControl.instance.glowVal <= .001f; } } // (masterControl switches the bloom off there)
   float glowBeforeOff = 1f;
   void CycleGlow() {
     masterControl mc = masterControl.instance;
     if (GlowOff) {
-      mc.setGlowQuality(2);
+      mc.setGlowQuality(3);
       SetGlowLevel(glowBeforeOff > .05f ? glowBeforeOff : 1f);
+    } else if (mc.glowQuality == 3) {
+      mc.setGlowQuality(2);
     } else if (mc.glowQuality == 2) {
       mc.setGlowQuality(1);
     } else {
@@ -548,8 +612,7 @@ public class wirePanelComponentInterface : componentInterface {
       glowqualitypanel.newColor(colorRed);
       return;
     }
-    bool high = masterControl.instance.glowQuality == 2;
-    glowqualitypanel.label.text = high ? "GLOW QUALITY: HIGH" : "GLOW QUALITY: LOW";
+    glowqualitypanel.label.text = "GLOW QUALITY: " + masterControl.GlowQualityName(masterControl.instance.glowQuality);
     glowqualitypanel.newColor(colorGreen);
   }
 
@@ -598,6 +661,7 @@ public class wirePanelComponentInterface : componentInterface {
   }
 
   void LateUpdate() {
+    UpdateFps();
     if (brightTitleToFit != null && brightTitleToFit.gameObject.activeInHierarchy) FitBrightTitle();
     if (buttons == null || Time.frameCount % 120 == 0) buttons = GetComponentsInChildren<uiPanelSinglePress>(true);
     foreach (uiPanelSinglePress b in buttons) {
@@ -700,7 +764,7 @@ public class wirePanelComponentInterface : componentInterface {
       QuestPerformanceSetup.CycleRefreshRate();
       UpdatePerfLabels();
     } else if (ID == 29) {
-      QuestPerformanceSetup.ToggleDynamicResolution();
+      QuestPerformanceSetup.CycleResolution();
       UpdatePerfLabels();
     } else if (ID == 9) {
       QuestPerformanceSetup.CycleMsaa();

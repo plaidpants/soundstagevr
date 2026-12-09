@@ -78,7 +78,8 @@ public class masterControl : MonoBehaviour {
 
     glowVal = PlayerPrefs.GetFloat("glowVal");
     setGlowLevel(glowVal);
-    setGlowQuality(PlayerPrefs.GetInt("glowQuality", 2));
+    // FAST (GlowFast) by default on Android (headset and phone), HIGH on the PC
+    setGlowQuality(PlayerPrefs.GetInt("glowQuality", Application.platform == RuntimePlatform.Android ? 3 : 2));
     if (PlayerPrefs.HasKey("emissionBrightness")) setEmissionBrightness(PlayerPrefs.GetFloat("emissionBrightness"));
     else setEmissionLevel(PlayerPrefs.GetInt("emissionLevel", 0)); // (the old stepped setting)
     // 3D audio (binaural) setting: saved, and now switchable in the in-game settings
@@ -157,14 +158,36 @@ public class masterControl : MonoBehaviour {
   }
 
   // Glow quality (2026-11): 2 = high (original 8-octave bloom), 1 = low (5 octaves from
-  // quarter resolution, much cheaper). The glow slider still sets the intensity, and 0
-  // switches the effect off entirely.
+  // quarter resolution, much cheaper), 3 = fast (2026-12-09, System/GlowFast: only the
+  // glowing parts, blurred from a small texture, and the scene renders straight to the
+  // eye buffer). The glow slider still sets the intensity, and 0 switches it off entirely.
   public int glowQuality = 2;
+  public GlowFast glowFast;
+  public static string GlowQualityName(int q) { return q == 3 ? "FAST" : q == 1 ? "LOW" : "HIGH"; }
   public void setGlowQuality(int q) {
-    glowQuality = Mathf.Clamp(q, 1, 2);
+    glowQuality = Mathf.Clamp(q, 1, 3);
     PlayerPrefs.SetInt("glowQuality", glowQuality);
-    if (mainGlowShader != null) mainGlowShader.lowQuality = glowQuality == 1;
-    Debug.Log("[masterControl] glow quality " + (glowQuality == 1 ? "LOW" : "HIGH") + ", level " + glowVal.ToString("F2"));
+    ApplyGlow();
+    Debug.Log("[masterControl] glow quality " + GlowQualityName(glowQuality) + ", level " + glowVal.ToString("F2"));
+  }
+
+  // Which glow runs: the bloom (HIGH / LOW), GlowFast (FAST) or neither (level 0)
+  void ApplyGlow() {
+    if (mainGlowShader == null) return;
+    bool on = glowVal > 0.001f, fast = glowQuality == 3;
+    mainGlowShader.bloomIntensity = Mathf.Lerp(0, .05f, glowVal);
+    mainGlowShader.lowQuality = glowQuality == 1;
+    // At zero glow, switch the image effect off entirely rather than running the full
+    // bloom chain at zero strength. With no OnRenderImage on the camera, Quest renders
+    // straight into the eye buffer (cheaper, and foveated rendering takes effect).
+    mainGlowShader.enabled = on && !fast;
+    if (fast && glowFast == null) glowFast = mainGlowShader.gameObject.AddComponent<GlowFast>();
+    if (glowFast != null) {
+      glowFast.intensity = mainGlowShader.bloomIntensity;
+      glowFast.enabled = on && fast;
+    }
+    UpdateCameraHDR();
+    QuestPerformanceSetup.GlowChanged(); // (Meta's dynamic resolution only works without the bloom)
   }
 
   // Global brightness of the glowing (emissive) shaders: WaveScope, GlowText,
@@ -193,12 +216,7 @@ public class masterControl : MonoBehaviour {
   public void setGlowLevel(float t) {
     glowVal = t;
     PlayerPrefs.SetFloat("glowVal", glowVal);
-    mainGlowShader.bloomIntensity = Mathf.Lerp(0, .05f, t);
-    // At zero glow, switch the image effect off entirely rather than running the full
-    // bloom chain at zero strength. With no OnRenderImage on the camera, Quest renders
-    // straight into the eye buffer (cheaper, and foveated rendering takes effect).
-    mainGlowShader.enabled = t > 0.001f;
-    UpdateCameraHDR();
+    ApplyGlow();
   }
 
   // Main camera HDR (2026-11). With HDR on, Unity renders the scene into an intermediate

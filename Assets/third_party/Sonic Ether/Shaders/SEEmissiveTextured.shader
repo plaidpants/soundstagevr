@@ -9,11 +9,11 @@ Properties {
 }
 
 SubShader {
-	Tags { "RenderType"="Opaque" }
+	Tags { "SSGlow"="EmissiveTextured" "RenderType"="SSGlowEmissiveTextured" }
 	LOD 200
 	
 CGPROGRAM
-#pragma surface surf Lambert
+#pragma surface surf Lambert vertex:ssglowvert
 
 sampler2D _MainTex;
 sampler2D _Illum;
@@ -24,9 +24,17 @@ float _SSEmissionOffset; // global, set by masterControl (log of brightness scal
 float _EmissionTextureContrast;
 
 struct Input {
+	float ssGlowFade; // GlowFast fade (1 outside its glow camera)
 	float2 uv_MainTex;
 	float2 uv_Illum;
 };
+
+float _SSGlowFadeEnd; // GlowFast: > 0 only while its glow camera renders: halos fade out toward that distance
+
+void ssglowvert (inout appdata_full v, out Input o) {
+	UNITY_INITIALIZE_OUTPUT(Input, o);
+	o.ssGlowFade = _SSGlowFadeEnd > 0 ? saturate((_SSGlowFadeEnd - length(UnityObjectToViewPos(v.vertex.xyz))) / (_SSGlowFadeEnd * 0.4)) : 1.0;
+}
 
 void surf (Input IN, inout SurfaceOutput o) {
 	fixed4 tex = tex2D(_MainTex, IN.uv_MainTex);
@@ -39,6 +47,8 @@ void surf (Input IN, inout SurfaceOutput o) {
 	emissTex = emissN * emissL;
 	
 	o.Emission = _EmissionColor * emissTex * (exp(_EmissionGain * 10.0f + _SSEmissionOffset));
+	o.Albedo *= IN.ssGlowFade;
+	o.Emission *= IN.ssGlowFade;
 	o.Alpha = c.a;
 }
 ENDCG
