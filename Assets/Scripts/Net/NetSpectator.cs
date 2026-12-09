@@ -84,6 +84,7 @@ public class NetSpectator : MonoBehaviour {
 
     if (PointerInput.touch) { // the phone: PhoneMode calls Look / Fly / FlyTo
       MouseDelta = Vector2.zero;
+      if (PhoneAR.Active || PhoneAR.Starting) { flyT = -1; return; } // AR VIEW: the phone's own pose moves the view (Desktop/PhoneAR.cs)
       if (flyT >= 0) {
         flyT += Time.unscaledDeltaTime / flyTime;
         float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(flyT));

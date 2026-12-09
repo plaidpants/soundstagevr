@@ -1,4 +1,4 @@
-// Phone version (2026-11-25): SoundStage on an Android phone, by touch.
+﻿// Phone version (2026-11-25): SoundStage on an Android phone, by touch.
 //
 // The phone build (SoundStage > Build Phone ..., Editor/QuestBuildMenu.cs) is the Quest
 // project built without VR and with SOUNDSTAGE_PHONE defined. It runs the PC's desktop
@@ -13,6 +13,12 @@
 //   MOTION                      look around by turning the phone (its gyroscope), like
 //                               a 360 photo viewer; dragging empty space still turns
 //                               you left / right. Press again to go back to dragging.
+//   AR VIEW                     (2026-12-09, Desktop/PhoneAR.cs) see the patch in the
+//                               real room through the camera; moving the phone moves
+//                               the view. Controls still work by touch; looking by
+//                               dragging, two-finger moves and double-tap flying are off.
+//                               ALIGN ROOM (settings) then lines the phone up with the
+//                               headsets' room: the dot on each spot, MARK SPOT.
 //   WATCH                       watch a camera device's broadcast full screen, as a PC
 //                               shows it (someone presses BROADCAST on a camera); the
 //                               controls hide. BACK returns to the interactive view.
@@ -96,7 +102,7 @@ public class PhoneMode : MonoBehaviour {
     void Tint() { if (img != null) img.color = held ? new Color(.2f, .9f, 1f, .55f) : new Color(0f, .15f, .2f, .55f); }
   }
 
-  readonly HoldButton[] buttons = new HoldButton[6]; // MENU (Tab), COPY (C), DELETE (Delete), MAP, MOTION, WATCH
+  readonly HoldButton[] buttons = new HoldButton[7]; // MENU (Tab), COPY (C), DELETE (Delete), MAP, MOTION, WATCH, AR VIEW
 
   public static bool Key(KeyCode k, int kind) {
     if (instance == null) return false;
@@ -119,7 +125,7 @@ public class PhoneMode : MonoBehaviour {
       scaler.referenceResolution = portrait ? new Vector2(1080, 1920) : new Vector2(1920, 1080);
       scaler.matchWidthOrHeight = portrait ? 0f : 1f; // scale by the shorter side either way
     }
-    if (Camera.main != null && !UnityEngine.XR.XRSettings.isDeviceActive) Camera.main.fieldOfView = portrait ? portraitFov : landscapeFov;
+    if (Camera.main != null && !UnityEngine.XR.XRSettings.isDeviceActive && !PhoneAR.Active) Camera.main.fieldOfView = portrait ? portraitFov : landscapeFov; // (AR VIEW: ARCore sets the projection)
   }
 
   float PixelsPerMM { get { return (Screen.dpi > 0 ? Screen.dpi : 160f * Screen.height / 1080f) / 25.4f; } }
@@ -166,7 +172,7 @@ public class PhoneMode : MonoBehaviour {
     scaler = cs;
 
     Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-    string[] names = { "MENU", "COPY", "DELETE", "MAP", "MOTION", "WATCH" };
+    string[] names = { "MENU", "COPY", "DELETE", "MAP", "MOTION", "WATCH", "AR VIEW" };
     for (int i = 0; i < names.Length; i++) {
       GameObject bg = new GameObject(names[i], typeof(RectTransform), typeof(Image));
       bg.transform.SetParent(cg.transform, false);
@@ -174,8 +180,9 @@ public class PhoneMode : MonoBehaviour {
       rt.anchorMin = rt.anchorMax = new Vector2(1, 0);
       rt.pivot = new Vector2(1, 0);
       rt.sizeDelta = new Vector2(240, 120);
-      rt.anchoredPosition = new Vector2(-40, 40 + (names.Length - 1 - i) * 140);
+      rt.anchoredPosition = new Vector2(-40, 40 + (5 - i) * 140); // (where they were with six buttons)
       if (i == 5) { rt.anchorMin = rt.anchorMax = new Vector2(1, 1); rt.pivot = new Vector2(1, 1); rt.anchoredPosition = new Vector2(-40, -40); }
+      else if (i == 6) { rt.anchorMin = rt.anchorMax = new Vector2(0, 0); rt.pivot = new Vector2(0, 0); rt.anchoredPosition = new Vector2(40, 40 + 2 * 140); } // above MAP / MOTION
       else if (i >= 3) { rt.anchorMin = rt.anchorMax = new Vector2(0, 0); rt.pivot = new Vector2(0, 0); rt.anchoredPosition = new Vector2(40, 40 + (i - 3) * 140); }
       Image img = bg.GetComponent<Image>();
       img.color = new Color(0f, .15f, .2f, .55f);
@@ -219,6 +226,11 @@ public class PhoneMode : MonoBehaviour {
     if (buttons[3] != null && buttons[3].down) ToggleMap();
     if (buttons[4] != null && buttons[4].down) ToggleMotion();
     if (buttons[5] != null && buttons[5].down) ToggleWatch();
+    if (buttons[6] != null && buttons[6].down) {
+      if (motion && !PhoneAR.Active) ToggleMotion(); // (the phone's camera tracking replaces the gyro look)
+      PhoneAR.Toggle();
+    }
+    UpdateARLabel();
     Watch();
     Motion();
     UpdateMap();
@@ -285,7 +297,7 @@ public class PhoneMode : MonoBehaviour {
         PointerInput.tDelta = d;
         PointerInput.tPos = f.pos + reachOffset;
         if (DesktopMode.Holding) EdgeTurn(f.pos);
-      } else if (mode == Mode.Look && NetSpectator.instance != null) {
+      } else if (mode == Mode.Look && NetSpectator.instance != null && !PhoneAR.Active) { // (AR VIEW: the phone is the view)
         float k = lookDegreesPerScreen / Screen.height;
         if (motion) motionYawOffset -= d.x * k;          // MOTION: the phone sets up / down
         else NetSpectator.instance.Look(-d.x * k, d.y * k); // the world follows the finger
@@ -331,6 +343,7 @@ public class PhoneMode : MonoBehaviour {
       float angle = TwistAngle(a, b);
       float twist = Mathf.DeltaAngle(prevAngle, angle);
       prevMid = mid; prevDist = dist; prevAngle = angle;
+      if (PhoneAR.Active) return; // AR VIEW: no turning or flying by fingers
       // twist: the world turns with the fingers (anticlockwise -> turn right)
       if (Mathf.Abs(twist) < 45f && NetSpectator.instance != null) {
         if (motion) motionYawOffset += twist * twistGain;
@@ -346,7 +359,7 @@ public class PhoneMode : MonoBehaviour {
   // holding something with the finger near an edge: turn the view that way, so the
   // held thing (which stays under the finger) goes where the screen didn't reach
   void EdgeTurn(Vector2 p) {
-    if (NetSpectator.instance == null) return;
+    if (NetSpectator.instance == null || PhoneAR.Active) return;
     float zone = edgeZone * Mathf.Min(Screen.width, Screen.height);
     float x = 0, y = 0;
     if (p.x < zone) x = -(zone - p.x) / zone; else if (p.x > Screen.width - zone) x = (p.x - (Screen.width - zone)) / zone;
@@ -370,6 +383,7 @@ public class PhoneMode : MonoBehaviour {
   }
 
   void Focus(Vector2 p) {
+    if (PhoneAR.Active) return; // AR VIEW: walk over instead
     DesktopMode dm = DesktopMode.instance;
     if (dm == null) return;
     if (!dm.FocusTarget(p, out Vector3 centre, out float radius, out Vector3 viewDir)) return;
@@ -407,6 +421,17 @@ public class PhoneMode : MonoBehaviour {
     Debug.Log("[PhoneMode] motion look " + (motion ? "on (turn the phone to look around)" : "off"));
   }
 
+  string arLabel;
+  void UpdateARLabel() {
+    string l = PhoneAR.Active ? (PhoneAR.Status == "AR" ? "AR VIEW: ON" : PhoneAR.Status) :
+               PhoneAR.Starting ? PhoneAR.Status : (PhoneAR.Status != "" ? PhoneAR.Status : "AR VIEW");
+    if (l == arLabel) return;
+    arLabel = l;
+    SetLabel(6, l);
+    Text t = buttons[6] != null ? buttons[6].GetComponentInChildren<Text>() : null;
+    if (t != null) t.resizeTextForBestFit = true; // (status messages are longer)
+  }
+
   void SetLabel(int i, string s) {
     if (buttons[i] == null) return;
     Text t = buttons[i].GetComponentInChildren<Text>();
@@ -414,6 +439,7 @@ public class PhoneMode : MonoBehaviour {
     Image img = buttons[i].GetComponent<Image>();
     if (img != null && i == 4) img.color = motion ? new Color(.1f, .45f, .55f, .7f) : new Color(0f, .15f, .2f, .55f);
     if (img != null && i == 5) img.color = watching ? new Color(.1f, .45f, .55f, .7f) : new Color(0f, .15f, .2f, .55f);
+    if (img != null && i == 6) img.color = PhoneAR.Active ? new Color(.1f, .45f, .55f, .7f) : new Color(0f, .15f, .2f, .55f);
   }
 
   // where the back of the phone points, as yaw / pitch (degrees, pitch + = down)
@@ -667,7 +693,7 @@ public class PhoneMode : MonoBehaviour {
   bool coasting;
 
   void Coast() {
-    if (!coasting || NetSpectator.instance == null) return;
+    if (!coasting || NetSpectator.instance == null || PhoneAR.Active) { coasting = false; return; }
     float dt = Time.unscaledDeltaTime;
     Vector2 step = lookVel * dt;
     if (motion) motionYawOffset += step.x; else NetSpectator.instance.Look(step.x, step.y);

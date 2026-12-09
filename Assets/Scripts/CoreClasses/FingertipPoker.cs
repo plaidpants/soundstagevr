@@ -31,6 +31,7 @@ public class FingertipPoker : MonoBehaviour {
     if (sh != null) {
       debugMat = new Material(sh);
       debugMat.SetFloat("_EmissionGain", 0.3f);
+      debugMat.SetFloat("_EnvironmentDepthBias", OcclusionControl.OnTopBias); // always drawn over your real hand in passthrough (any HAND MODEL setting)
       r.sharedMaterial = debugMat;
       UpdateDebugColor();
     }

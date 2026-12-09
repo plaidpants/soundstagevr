@@ -7,6 +7,12 @@
 // the phone (landscape both ways, and portrait). Everything is put back afterwards, so
 // ProjectSettings and the XR settings stay as the Quest build needs them.
 //
+// (2026-12-09) AR VIEW (Scripts/Desktop/PhoneAR.cs): the phone build also gets the ARCore
+// loader on Android, with "initialize XR on startup" off (AR VIEW starts it), and both
+// are put back afterwards. ARCore needs OpenGL ES 3 as the first graphics API (it fails
+// the build on Vulkan), so the phone build is GLES3 only, also put back afterwards. ARCore's own build step only adds its libraries and manifest
+// entries when its loader is on, so the Quest build has none of it.
+//
 // Manifest: Plugins/Android/AndroidManifest.xml is the Quest's. In a phone build the
 // generated Gradle project's manifests lose the VR parts: the VR launcher category, the
 // head-tracking requirement (a phone has none), the Quest-only meta-data and hand
@@ -29,13 +35,16 @@ using UnityEngine;
 public static class PhoneBuild {
   public static bool active; // a phone build is running
   const string OculusLoader = "Unity.XR.Oculus.OculusLoader";
+  const string ARCoreLoader = "UnityEngine.XR.ARCore.ARCoreLoader";
   const string PhoneSuffix = "Phone";
 
   public class Settings : IDisposable {
     readonly string oldId;
     readonly UIOrientation oldOrientation;
     readonly bool oldPL, oldPR, oldLL, oldLR;
-    readonly bool loaderRemoved;
+    readonly bool loaderRemoved, arcoreAdded, oldInitOnStart;
+    readonly UnityEngine.Rendering.GraphicsDeviceType[] oldApis;
+    readonly bool oldAutoApi;
     readonly UnityEngine.Object[] oldPreloaded;
     readonly bool oldOverrideId;
 
@@ -57,9 +66,16 @@ public static class PhoneBuild {
       PlayerSettings.allowedAutorotateToLandscapeLeft = true;
       PlayerSettings.allowedAutorotateToLandscapeRight = true;
       loaderRemoved = SetOculusLoader(false);
+      arcoreAdded = SetLoader(ARCoreLoader, true);
+      oldAutoApi = PlayerSettings.GetUseDefaultGraphicsAPIs(BuildTarget.Android);
+      oldApis = PlayerSettings.GetGraphicsAPIs(BuildTarget.Android);
+      PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
+      PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3 });
+      oldInitOnStart = InitOnStart(false);
       active = true;
       Debug.Log("[PhoneBuild] " + PlayerSettings.GetApplicationIdentifier(target) + ", landscape and portrait, " +
-                (loaderRemoved ? "Oculus loader off for this build" : "no Oculus loader was on"));
+                (loaderRemoved ? "Oculus loader off for this build" : "no Oculus loader was on") +
+                (arcoreAdded ? ", ARCore loader on (started by AR VIEW, not at launch)" : ", ARCore loader not added") + ", OpenGL ES 3");
     }
 
     public void Dispose() {
@@ -71,6 +87,10 @@ public static class PhoneBuild {
       PlayerSettings.allowedAutorotateToPortraitUpsideDown = oldPR;
       PlayerSettings.allowedAutorotateToLandscapeLeft = oldLL;
       PlayerSettings.allowedAutorotateToLandscapeRight = oldLR;
+      if (arcoreAdded) SetLoader(ARCoreLoader, false);
+      PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, oldApis);
+      PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, oldAutoApi);
+      InitOnStart(oldInitOnStart);
       if (loaderRemoved) SetOculusLoader(true);
       PlayerSettings.SetPreloadedAssets(oldPreloaded);
       OverrideId(oldOverrideId);
@@ -97,15 +117,26 @@ public static class PhoneBuild {
   }
 
   // on: put the Oculus loader (back) on Android; off: take it off. Returns whether it changed.
-  static bool SetOculusLoader(bool on) {
+  static bool SetOculusLoader(bool on) { return SetLoader(OculusLoader, on); }
+
+  static bool SetLoader(string loader, bool on) {
     XRGeneralSettings_Get(out var manager);
     if (manager == null) { Debug.LogWarning("[PhoneBuild] no XR settings for Android"); return false; }
-    bool has = manager.activeLoaders.Any(l => l != null && l.GetType().FullName == OculusLoader);
+    bool has = manager.activeLoaders.Any(l => l != null && l.GetType().FullName == loader);
     if (on == has) return false;
-    bool ok = on ? XRPackageMetadataStore.AssignLoader(manager, OculusLoader, BuildTargetGroup.Android)
-                 : XRPackageMetadataStore.RemoveLoader(manager, OculusLoader, BuildTargetGroup.Android);
-    if (!ok) Debug.LogWarning("[PhoneBuild] couldn't " + (on ? "put back" : "take off") + " the Oculus loader");
+    bool ok = on ? XRPackageMetadataStore.AssignLoader(manager, loader, BuildTargetGroup.Android)
+                 : XRPackageMetadataStore.RemoveLoader(manager, loader, BuildTargetGroup.Android);
+    if (!ok) Debug.LogWarning("[PhoneBuild] couldn't " + (on ? "add" : "remove") + " " + loader);
     return ok;
+  }
+
+  // Android's "initialize XR on startup"; returns what it was
+  static bool InitOnStart(bool on) {
+    var s = XRGeneralSettingsPerBuildTarget.XRGeneralSettingsForBuildTarget(BuildTargetGroup.Android);
+    if (s == null) return on;
+    bool was = s.InitManagerOnStart;
+    if (was != on) { s.InitManagerOnStart = on; EditorUtility.SetDirty(s); }
+    return was;
   }
 
   static void XRGeneralSettings_Get(out UnityEngine.XR.Management.XRManagerSettings manager) {

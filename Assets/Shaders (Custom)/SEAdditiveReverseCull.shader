@@ -39,6 +39,9 @@ Category {
 			#pragma multi_compile_particles
 
 			#include "UnityCG.cginc"
+			#pragma multi_compile _ HARD_OCCLUSION SOFT_OCCLUSION
+			#include "Packages/com.meta.xr.sdk.core/Shaders/EnvironmentDepth/BiRP/EnvironmentOcclusionBiRP.cginc" // passthrough occlusion (2026-12-09, System/OcclusionControl.cs)
+			float _EnvironmentDepthBias;
 			float _SSGlowFadeEnd; // GlowFast: > 0 only while its glow camera renders: halos fade out toward that distance
 
 			sampler2D _MainTex;
@@ -59,6 +62,7 @@ Category {
 				float4 projPos : TEXCOORD1;
 				#endif
 				UNITY_VERTEX_OUTPUT_STEREO
+				META_DEPTH_VERTEX_OUTPUT(2)
 			};
 			
 			float4 _MainTex_ST;
@@ -70,6 +74,7 @@ Category {
 				UNITY_INITIALIZE_OUTPUT(v2f, o);
 				UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
 				o.vertex = UnityObjectToClipPos(v.vertex);
+				META_DEPTH_INITIALIZE_VERTEX_OUTPUT(o, v.vertex);
 				#ifdef SOFTPARTICLES_ON
 				o.projPos = ComputeScreenPos (o.vertex);
 				COMPUTE_EYEDEPTH(o.projPos.z);
@@ -101,7 +106,7 @@ Category {
 				// factor clamps to 1 (2-3x dimmer, washed out). Multiply it in here instead.
 				half4 glowOut = 2.0f * i.color * _TintColor * tex2D(_MainTex, i.texcoord) * (exp(_EmissionGain * 5.0f + _SSEmissionOffset));
 				glowOut.rgb *= glowOut.a;
-				return glowOut;
+				{ half4 occOut = glowOut; META_DEPTH_OCCLUDE_OUTPUT_PREMULTIPLY(i, occOut, _EnvironmentDepthBias); return occOut; }
 			}
 			ENDCG 
 		}

@@ -32,10 +32,25 @@ public class HandFingertips : MonoBehaviour {
   readonly List<GameObject> pokers = new List<GameObject>();
   bool pokersOn = true;
 
+  SkinnedMeshRenderer smr;
+  static readonly int depthBiasID = Shader.PropertyToID("_EnvironmentDepthBias");
+
   void Awake() {
     skeleton = GetComponent<OVRSkeleton>();
     hand = GetComponent<OVRHand>();
+    smr = GetComponent<SkinnedMeshRenderer>();
     ApplyGlowMaterial();
+  }
+
+  // Passthrough occlusion (OcclusionControl.HandModel): after OVRMeshRenderer, which
+  // switches the renderer on whenever the hand is tracked. The fingertip spheres stay.
+  float lastBias = 0f;
+  void LateUpdate() {
+    if (smr == null) return;
+    int mode = OcclusionControl.Running ? OcclusionControl.HandModel : OcclusionControl.HandsShown;
+    if (mode == OcclusionControl.HandsHidden) smr.enabled = false;
+    float bias = mode == OcclusionControl.HandsOnTop ? OcclusionControl.OnTopBias : 0f; // ON TOP: never occluded
+    if (bias != lastBias && smr.sharedMaterial != null) { smr.sharedMaterial.SetFloat(depthBiasID, bias); lastBias = bias; }
   }
 
   // The stock hand material (legacy diffuse) renders almost black in this scene. Use the

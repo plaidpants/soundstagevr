@@ -17,6 +17,8 @@
   </application>
   <uses-feature android:name="oculus.software.handtracking" android:required="false" />
   <uses-permission android:name="com.oculus.permission.HAND_TRACKING" />
+  <!-- passthrough occlusion (Depth API, OcclusionControl.cs) -->
+  <uses-permission android:name="com.oculus.permission.USE_SCENE" />
   <!-- multiplayer (Mirror): connections and LAN host discovery -->
   <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />

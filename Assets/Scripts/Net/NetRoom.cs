@@ -73,6 +73,13 @@ public class NetRoom : MonoBehaviour {
     instance = g.AddComponent<NetRoom>();
   }
 
+  // marking the two spots right now (PhoneAR shows its MARK SPOT button then)
+  public static bool Aligning { get { return instance != null && instance.step != Step.None; } }
+
+  // (2026-12-09) the phone in AR VIEW (Desktop/PhoneAR.cs) marks spots with the dot in the
+  // middle of its screen on a surface ARCore found, and its MARK SPOT button
+  static string Say(string headset, string phone) { return PhoneAR.Active ? phone : headset; }
+
   public static string StatusText() {
     if (instance != null && instance.step != Step.None) return "ROOM: MARK THE SPOTS...";
     if (InRoom) return "LEAVE ROOM";
@@ -116,7 +123,8 @@ public class NetRoom : MonoBehaviour {
     pressedLast = true;               // a press already down doesn't count
     armedAt = Time.unscaledTime + .6f;
     step = Step.First;
-    ShowPrompt(RoomExists ? "ROOM ALIGN\nTouch the room's spot 1 (the one the first player touched first)\nwith your right controller tip and press B  (hands: index fingertip, pinch)" : "ROOM ALIGN\nTouch spot 1 with your right controller tip\nand press B  (hands: right index fingertip, then pinch)");
+    ShowPrompt(Say(RoomExists ? "ROOM ALIGN\nTouch the room's spot 1 (the one the first player touched first)\nwith your right controller tip and press B  (hands: index fingertip, pinch)" : "ROOM ALIGN\nTouch spot 1 with your right controller tip\nand press B  (hands: right index fingertip, then pinch)",
+                   RoomExists ? "ROOM ALIGN\nPut the dot on the room's spot 1\n(the one the first player touched first) and tap MARK SPOT" : "ROOM ALIGN\nPut the dot on spot 1 and tap MARK SPOT"));
     Changed?.Invoke();
   }
 
@@ -127,6 +135,7 @@ public class NetRoom : MonoBehaviour {
   }
 
   bool Pressed() {
+    if (PhoneAR.Active) { bool m = PhoneAR.TakeMark(); return Time.unscaledTime >= armedAt && m; }
     bool now;
     if (HandInput.HandsActive()) now = HandInput.Get(1).pinchIndex > (pressedLast ? .5f : .85f);
     else if (!OVRSafe.Available) now = Input.GetKey(KeyCode.Delete);
@@ -137,7 +146,12 @@ public class NetRoom : MonoBehaviour {
     return edge;
   }
 
+  Vector3 lastPhoneSpot;
   Vector3 TipPosition() {
+    if (PhoneAR.Active) {
+      if (PhoneAR.instance.SpotAtCentre(out Vector3 s)) lastPhoneSpot = s;
+      return lastPhoneSpot;
+    }
     if (right == null) {
       foreach (manipulator m in FindObjectsOfType<manipulator>(true)) if (m.ControllerIndex == 1) right = m;
     }
@@ -185,7 +199,8 @@ public class NetRoom : MonoBehaviour {
       markerA = Marker(spotA);
       Beep(false);
       step = Step.Second;
-      ShowPrompt(RoomExists ? "ROOM ALIGN\nNow the room's spot 2 - press B / pinch" : "ROOM ALIGN\nNow touch spot 2 and press B / pinch\n(at least half a metre away; a metre or more is better)");
+      ShowPrompt(Say(RoomExists ? "ROOM ALIGN\nNow the room's spot 2 - press B / pinch" : "ROOM ALIGN\nNow touch spot 2 and press B / pinch\n(at least half a metre away; a metre or more is better)",
+                     RoomExists ? "ROOM ALIGN\nNow the room's spot 2 - dot on it, MARK SPOT" : "ROOM ALIGN\nNow spot 2 - dot on it, MARK SPOT\n(at least half a metre away; a metre or more is better)"));
       return;
     }
     Vector3 spotB = tip;

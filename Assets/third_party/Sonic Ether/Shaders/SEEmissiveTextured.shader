@@ -13,7 +13,16 @@ SubShader {
 	LOD 200
 	
 CGPROGRAM
-#pragma surface surf Lambert vertex:ssglowvert
+#pragma surface surf Lambert vertex:ssglowvert finalcolor:ssocclude keepalpha
+#pragma multi_compile _ HARD_OCCLUSION SOFT_OCCLUSION
+// Unity works out which Input fields a surface shader uses from one analysis compile with
+// no keywords on, where the occlusion code is compiled out: worldPos then looked unused and
+// was never filled in, so nothing was occluded. Pretend SOFT for that analysis only.
+#if defined(SHADER_TARGET_SURFACE_ANALYSIS) && !defined(HARD_OCCLUSION) && !defined(SOFT_OCCLUSION)
+#define SOFT_OCCLUSION 1
+#endif
+#include "Packages/com.meta.xr.sdk.core/Shaders/EnvironmentDepth/BiRP/EnvironmentOcclusionBiRP.cginc" // passthrough occlusion (2026-12-09, System/OcclusionControl.cs)
+float _EnvironmentDepthBias;
 
 sampler2D _MainTex;
 sampler2D _Illum;
@@ -25,6 +34,7 @@ float _EmissionTextureContrast;
 
 struct Input {
 	float ssGlowFade; // GlowFast fade (1 outside its glow camera)
+	float3 worldPos;
 	float2 uv_MainTex;
 	float2 uv_Illum;
 };
@@ -34,6 +44,12 @@ float _SSGlowFadeEnd; // GlowFast: > 0 only while its glow camera renders: halos
 void ssglowvert (inout appdata_full v, out Input o) {
 	UNITY_INITIALIZE_OUTPUT(Input, o);
 	o.ssGlowFade = _SSGlowFadeEnd > 0 ? saturate((_SSGlowFadeEnd - length(UnityObjectToViewPos(v.vertex.xyz))) / (_SSGlowFadeEnd * 0.4)) : 1.0;
+}
+
+// passthrough occlusion: hidden where something real is in front
+void ssocclude (Input IN, SurfaceOutput o, inout fixed4 color) {
+	color.a = 1; // opaque as before (keepalpha is only so the occlusion can lower it)
+	META_DEPTH_OCCLUDE_OUTPUT_PREMULTIPLY_WORLDPOS(IN.worldPos, color, _EnvironmentDepthBias);
 }
 
 void surf (Input IN, inout SurfaceOutput o) {

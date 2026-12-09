@@ -29,6 +29,9 @@ Shader "GUI/3D Text Shader" {
 			#pragma vertex vert
 			#pragma fragment frag
 			#include "UnityCG.cginc"
+			#pragma multi_compile _ HARD_OCCLUSION SOFT_OCCLUSION
+			#include "Packages/com.meta.xr.sdk.core/Shaders/EnvironmentDepth/BiRP/EnvironmentOcclusionBiRP.cginc" // passthrough occlusion (2026-12-09, System/OcclusionControl.cs)
+			float _EnvironmentDepthBias;
 
 			sampler2D _MainTex;
 			float4 _MainTex_ST;
@@ -44,6 +47,7 @@ Shader "GUI/3D Text Shader" {
 				float4 vertex : SV_POSITION;
 				float2 texcoord : TEXCOORD0;
 				UNITY_VERTEX_OUTPUT_STEREO
+				META_DEPTH_VERTEX_OUTPUT(1)
 			};
 
 			v2f vert (appdata_t v) {
@@ -52,6 +56,7 @@ Shader "GUI/3D Text Shader" {
 				UNITY_INITIALIZE_OUTPUT(v2f, o);
 				UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
 				o.vertex = UnityObjectToClipPos(v.vertex);
+				META_DEPTH_INITIALIZE_VERTEX_OUTPUT(o, v.vertex);
 				o.texcoord = TRANSFORM_TEX(v.texcoord, _MainTex);
 				return o;
 			}
@@ -60,7 +65,7 @@ Shader "GUI/3D Text Shader" {
 				UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
 				fixed4 tex = tex2D(_MainTex, i.texcoord);
 				// original: combine primary, texture * primary  (rgb = colour, a = tex.a * colour.a)
-				return fixed4(_Color.rgb, tex.a * _Color.a);
+				{ half4 occOut = fixed4(_Color.rgb, tex.a * _Color.a); META_DEPTH_OCCLUDE_OUTPUT_PREMULTIPLY(i, occOut, _EnvironmentDepthBias); return occOut; }
 			}
 			ENDCG
 		}

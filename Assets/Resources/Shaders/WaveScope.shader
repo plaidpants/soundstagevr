@@ -46,6 +46,9 @@ SubShader {
 		#pragma vertex vert
 		#pragma fragment frag
 		#include "UnityCG.cginc"
+		#pragma multi_compile _ HARD_OCCLUSION SOFT_OCCLUSION
+		#include "Packages/com.meta.xr.sdk.core/Shaders/EnvironmentDepth/BiRP/EnvironmentOcclusionBiRP.cginc" // passthrough occlusion (2026-12-09, System/OcclusionControl.cs)
+		float _EnvironmentDepthBias;
 		float _SSGlowFadeEnd; // GlowFast: > 0 only while its glow camera renders: halos fade out toward that distance
 
 		sampler2D _WaveTex;
@@ -72,6 +75,7 @@ SubShader {
 			half4 color : COLOR;
 			float2 uv : TEXCOORD0;
 			UNITY_VERTEX_OUTPUT_STEREO
+			META_DEPTH_VERTEX_OUTPUT(1)
 		};
 
 		v2f vert (appdata_t v) {
@@ -80,6 +84,7 @@ SubShader {
 			UNITY_INITIALIZE_OUTPUT(v2f, o);
 			UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
 			o.vertex = UnityObjectToClipPos(v.vertex);
+			META_DEPTH_INITIALIZE_VERTEX_OUTPUT(o, v.vertex);
 			o.color = v.color;
 			if (_SSGlowFadeEnd > 0) o.color *= saturate((_SSGlowFadeEnd - length(UnityObjectToViewPos(v.vertex.xyz))) / (_SSGlowFadeEnd * 0.4)); // (from 60% of it to 0 at it)
 			o.uv = v.texcoord;
@@ -114,7 +119,7 @@ SubShader {
 			// the bloom still gets values above 1 to glow from.
 			half peak = max(max(glowOut.r, glowOut.g), glowOut.b);
 			glowOut.rgb *= min(1.0, _MaxBright / max(peak, 1e-4));
-			return glowOut;
+			{ half4 occOut = glowOut; META_DEPTH_OCCLUDE_OUTPUT_PREMULTIPLY(i, occOut, _EnvironmentDepthBias); return occOut; }
 		}
 		ENDCG
 	}

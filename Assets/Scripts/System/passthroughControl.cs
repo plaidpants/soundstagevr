@@ -74,7 +74,7 @@ public class passthroughControl : MonoBehaviour {
     if (on) {
       CancelInvoke("ShutdownSystem");
       if (OVRManager.instance != null) OVRManager.instance.isInsightPassthroughEnabled = true;
-      if (layer == null && rig != null) {
+      if (layer == null && rig != null && !Phone.Active) { // (the phone's AR VIEW uses this for the cameras and scenery only: no Meta runtime there)
         layer = rig.gameObject.AddComponent<OVRPassthroughLayer>();
         // (its defaults are what we want: reconstructed, underlay, depth 0; setting them is
         // deprecated in Meta XR Core SDK 201)
@@ -93,6 +93,7 @@ public class passthroughControl : MonoBehaviour {
 
     UpdateCameras(rig, on);
     UpdateEnvironment(on);
+    OcclusionControl.Apply(); // real hands / objects in front hide virtual ones (Quest 3 / 3S)
 
     if (masterControl.instance != null) {
       masterControl.instance.passthroughActive = on;
@@ -106,7 +107,7 @@ public class passthroughControl : MonoBehaviour {
 
     // The runtime caps CPU/GPU levels while passthrough runs (seen 4/4 -> 3/2) and does
     // not raise them again when it stops, so re-request ours once passthrough is off.
-    if (!on) {
+    if (!on && !Phone.Active) {
       CancelInvoke("ReapplyPerformance");
       CancelInvoke("ShutdownSystem");
       float wait = 0f;

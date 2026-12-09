@@ -41,6 +41,8 @@ public class wirePanelComponentInterface : componentInterface {
   // AUDIO DELAY (AudioLatency, AudioCalibration; 2026-11-30): right column above MOVE ROOM,
   // a row of - (25) | AUDIO DELAY +55 MS (24, shows it) | + (26), and CALIBRATE (27) above
   uiPanelSinglePress delaypanel, delayminus, delayplus, calibratepanel;
+  uiPanelSinglePress handmodelpanel; // left column row 11, buttonID 31: HAND MODEL HIDDEN / ON TOP / SHOWN while occlusion runs
+  uiPanelSinglePress occlusionpanel; // left column row 10, buttonID 30: OCCLUSION SOFT / HARD / OFF (Quest 3 / 3S, OcclusionControl)
   uiPanelSinglePress fpspanel, respanel; // left column rows 7, 8, buttonIDs 28, 29: FRAME RATE / RESOLUTION (headset only, QuestPerformanceSetup)
   uiPanelSinglePress wirepanel; // right column row -3, buttonID 23: WIRES: CURVED / STRAIGHT / INVISIBLE (replaces the three wire-type buttons)
 
@@ -80,6 +82,11 @@ public class wirePanelComponentInterface : componentInterface {
       fpspanel = CloneButton("frameRatePanel", 28, 7);
       respanel = CloneButton("resolutionPanel", 29, 8);
       UpdatePerfLabels();
+    }
+    if (OcclusionControl.Supported) {
+      occlusionpanel = CloneButton("occlusionPanel", 30, 10); // (above the FPS readout)
+      handmodelpanel = CloneButton("handModelPanel", 31, 11);
+      UpdateOcclusionLabel();
     }
     delayminus = CloneSlot("audioDelayMinus", 25, 6, 0, 1, 5);
     delaypanel = CloneSlot("audioDelayPanel", 24, 6, 1, 3, 5);
@@ -399,6 +406,8 @@ public class wirePanelComponentInterface : componentInterface {
     if (sharedsamplespanel != null) sharedsamplespanel.transform.localPosition = AboveTop(6, lx);
     if (fpspanel != null) fpspanel.transform.localPosition = AboveTop(7, lx);
     if (respanel != null) respanel.transform.localPosition = AboveTop(8, lx);
+    if (occlusionpanel != null) occlusionpanel.transform.localPosition = AboveTop(10, lx);
+    if (handmodelpanel != null) handmodelpanel.transform.localPosition = AboveTop(11, lx);
 
     // GLOW LEVEL and GLOW BRIGHTNESS: two sliders stacked between the columns, in the
     // middle of the panel's height, each title above its slider at the prefab's spacing
@@ -616,6 +625,17 @@ public class wirePanelComponentInterface : componentInterface {
     glowqualitypanel.newColor(colorGreen);
   }
 
+  void UpdateOcclusionLabel() {
+    if (occlusionpanel == null) return;
+    int m = OcclusionControl.Mode;
+    occlusionpanel.label.text = "OCCLUSION: " + OcclusionControl.ModeName(m);
+    occlusionpanel.newColor(m != OcclusionControl.Off ? colorGreen : colorRed);
+    if (handmodelpanel != null) {
+      handmodelpanel.label.text = "HAND MODEL: " + OcclusionControl.HandModelName(OcclusionControl.HandModel);
+      handmodelpanel.newColor(m != OcclusionControl.Off ? colorGreen : colorRed); // (only matters with occlusion on)
+    }
+  }
+
   void UpdatePassthroughLabel() {
     if (passthroughpanel == null) return;
     bool on = passthroughControl.instance != null && passthroughControl.instance.isOn;
@@ -766,6 +786,12 @@ public class wirePanelComponentInterface : componentInterface {
     } else if (ID == 29) {
       QuestPerformanceSetup.CycleResolution();
       UpdatePerfLabels();
+    } else if (ID == 30) {
+      OcclusionControl.Cycle();
+      UpdateOcclusionLabel();
+    } else if (ID == 31) {
+      OcclusionControl.CycleHandModel();
+      UpdateOcclusionLabel();
     } else if (ID == 9) {
       QuestPerformanceSetup.CycleMsaa();
       UpdateMsaaLabel();
