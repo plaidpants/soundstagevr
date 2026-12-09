@@ -233,6 +233,18 @@ public class NetPlayer : NetworkBehaviour {
       p.leftTips = ReadTips(0, l);
       p.rightTips = ReadTips(1, r);
     }
+    // the phone's camera hand (PhoneHands): a hand pose and five fingertips, no bones;
+    // the others draw it as dots (an older app version just doesn't show it)
+    if (PhoneHands.Tracking) {
+      bool right = PhoneHands.IsRight;
+      p.handTracking = true;
+      p.leftOn = !right; p.rightOn = right;
+      p.leftBones = p.rightBones = null;
+      p.leftTips = p.rightTips = null;
+      Vector3[] tips = PhoneHands.TipsLocal;
+      if (right) { p.rightPos = PhoneHands.PalmPosition; p.rightRot = Compression.CompressQuaternion(PhoneHands.PalmRotation); p.rightTips = tips; }
+      else { p.leftPos = PhoneHands.PalmPosition; p.leftRot = Compression.CompressQuaternion(PhoneHands.PalmRotation); p.leftTips = tips; }
+    }
 
     if (isServer) RpcHands(p);
     else CmdHands(p);
@@ -314,6 +326,8 @@ public class NetPlayer : NetworkBehaviour {
     headPredict.Feed(p.headPos, Compression.DecompressQuaternion(p.headRot), p.time);
     leftPredict.Feed(p.leftPos, Compression.DecompressQuaternion(p.leftRot), p.time);
     rightPredict.Feed(p.rightPos, Compression.DecompressQuaternion(p.rightRot), p.time);
+    leftNet.SetDotsOnly(p.handTracking && p.leftBones == null && p.leftTips != null);
+    rightNet.SetDotsOnly(p.handTracking && p.rightBones == null && p.rightTips != null);
     if (p.handTracking) {
       leftNet.SetScale(p.leftScale); rightNet.SetScale(p.rightScale);
       leftNet.SetTips(p.leftTips); rightNet.SetTips(p.rightTips);

@@ -182,6 +182,53 @@ public static class PhoneBuild {
     }
   }
 
+  // ---- hand tracking (2026-12-09, Scripts/Desktop/PhoneHands.cs) ----
+  // MediaPipe's hand landmarker: the Gradle dependency, the Java bridge and the model are
+  // added to the generated project of a phone build only, from PhoneExtras/ (outside
+  // Assets, so no other build sees them). Gradle downloads MediaPipe from Google's Maven
+  // repository the first time.
+
+  public const string MediaPipe = "com.google.mediapipe:tasks-vision:0.10.14";
+
+  public class PhoneHandsGradle : IPostGenerateGradleAndroidProject {
+    public int callbackOrder { get { return 10001; } }
+    public void OnPostGenerateGradleAndroidProject(string path) {
+      if (!active) {
+        // Unity reuses the Gradle project between builds: take out what a phone build left
+        // (2026-12-09: the Quest build failed compiling a leftover PhoneHands.java)
+        foreach (string f in new[] {
+          Path.Combine(path, "src", "main", "java", "com", "hardlightlabs", "soundstage", "PhoneHands.java"),
+          Path.Combine(path, "src", "main", "assets", "hand_landmarker.task") }) {
+          if (File.Exists(f)) { File.Delete(f); Debug.Log("[PhoneBuild] removed phone-only " + Path.GetFileName(f) + " from the Gradle project"); }
+        }
+        return;
+      }
+      string extras = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "PhoneExtras"));
+      string gradle = Path.Combine(path, "build.gradle");
+      if (File.Exists(gradle)) {
+        string text = File.ReadAllText(gradle);
+        if (!text.Contains(MediaPipe)) {
+          text += "\n// phone hand tracking (PhoneBuild.PhoneHandsGradle)\ndependencies {\n    implementation '" + MediaPipe + "'\n}\n";
+          File.WriteAllText(gradle, text);
+        }
+      } else Debug.LogError("[PhoneBuild] no " + gradle + ": hand tracking left out");
+      string java = Path.Combine(extras, "android", "PhoneHands.java");
+      string javaDir = Path.Combine(path, "src", "main", "java", "com", "hardlightlabs", "soundstage");
+      Directory.CreateDirectory(javaDir);
+      File.Copy(java, Path.Combine(javaDir, "PhoneHands.java"), true);
+      string model = Path.Combine(extras, "hand_landmarker.task");
+      if (File.Exists(model)) {
+        string assets = Path.Combine(path, "src", "main", "assets");
+        Directory.CreateDirectory(assets);
+        File.Copy(model, Path.Combine(assets, "hand_landmarker.task"), true);
+        Debug.Log("[PhoneBuild] hand tracking added (MediaPipe " + MediaPipe.Substring(MediaPipe.LastIndexOf(':') + 1) + ", model " + new FileInfo(model).Length / 1024 + " KB)");
+      } else {
+        Debug.LogError("[PhoneBuild] PhoneExtras/hand_landmarker.task is missing: the phone build works but hand tracking won't start. " +
+                       "Download it from https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task");
+      }
+    }
+  }
+
   // ---- trying it in the Editor ----
 
   const string EditorPref = "phoneModeInEditor"; // read by Phone.Active (Scripts/Desktop/PhoneMode.cs)

@@ -44,7 +44,13 @@ public static class HandInput {
     return hands[0].tracked || hands[1].tracked;
   }
 
+  // The phone's camera hand tracking (Desktop/PhoneHands.cs) fills this in while it
+  // drives a manipulator; Quest hand tracking never uses it.
+  public static bool external;
+  public static readonly Hand[] externalHands = new Hand[2];
+
   public static Hand Get(int index) {
+    if (external) return externalHands[index == 0 ? 0 : 1];
     Refresh();
     return hands[index == 0 ? 0 : 1];
   }

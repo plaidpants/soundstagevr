@@ -42,6 +42,12 @@ public class PhoneAR : MonoBehaviour {
   string status = "";
   GameObject sessionGO, originGO, reticle, markUI;
   ARCameraManager camMgr;
+  AROcclusionManager occlusion; // ARCore depth, for the camera hand's distance (PhoneHands)
+
+  // for PhoneHands: the camera's frames and intrinsics, ARCore depth, and the eye
+  public static ARCameraManager CameraManager { get { return Active ? instance.camMgr : null; } }
+  public static AROcclusionManager Depth { get { return Active ? instance.occlusion : null; } }
+  public static Transform Eye { get { return Active && instance.rig != null ? instance.rig.centerEyeAnchor : null; } }
   ARCameraBackground background;
   ARRaycastManager raycaster;
   OVRCameraRig rig;
@@ -123,6 +129,12 @@ public class PhoneAR : MonoBehaviour {
     // the camera image behind the scene, the camera's projection from ARCore
     camMgr = cam.gameObject.AddComponent<ARCameraManager>();
     background = cam.gameObject.AddComponent<ARCameraBackground>();
+    // ARCore depth (Depth API, where the phone has it; it's optional in ARCoreSettings):
+    // only read by the camera hand, not used to hide the scene behind real things
+    occlusion = cam.gameObject.AddComponent<AROcclusionManager>();
+    occlusion.requestedEnvironmentDepthMode = EnvironmentDepthMode.Fastest;
+    occlusion.environmentDepthTemporalSmoothingRequested = true;
+    occlusion.requestedOcclusionPreferenceMode = OcclusionPreferenceMode.NoOcclusion;
     if (passthroughControl.instance != null) passthroughControl.instance.SetPassthrough(true, false); // sky and landscape off, clear to black
 
     placed = false;
@@ -167,6 +179,7 @@ public class PhoneAR : MonoBehaviour {
 
   void Cleanup() {
     Application.onBeforeRender -= ApplyPose;
+    if (occlusion != null) Destroy(occlusion);
     if (background != null) Destroy(background);
     if (camMgr != null) Destroy(camMgr);
     if (cam != null) cam.ResetProjectionMatrix();
@@ -174,7 +187,7 @@ public class PhoneAR : MonoBehaviour {
     if (originGO != null) Destroy(originGO);
     if (reticle != null) Destroy(reticle);
     if (markUI != null) Destroy(markUI);
-    background = null; camMgr = null; raycaster = null;
+    background = null; camMgr = null; raycaster = null; occlusion = null;
     poseDevice = default;
     if (passthroughControl.instance != null && passthroughControl.instance.isOn &&
         PlayerPrefs.GetInt("passthrough", 0) == 0) passthroughControl.instance.SetPassthrough(false, false);

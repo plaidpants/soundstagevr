@@ -59,7 +59,10 @@ public class NetHand : MonoBehaviour {
     meshAvailable[i] = OVRPlugin.GetMesh(isLeft ? OVRPlugin.MeshType.HandLeft : OVRPlugin.MeshType.HandRight, out _);
     return meshAvailable[i];
   }
-  bool UseDots { get { return NoRuntime || meshFailed; } }
+  // A phone's camera hand (PhoneHands) has no finger bones, only fingertips: dots too.
+  bool dotsOnly;
+  public void SetDotsOnly(bool on) { dotsOnly = on; }
+  bool UseDots { get { return NoRuntime || meshFailed || dotsOnly; } }
 
   bool HandMeshReady() {
     if (handObj == null) return false;

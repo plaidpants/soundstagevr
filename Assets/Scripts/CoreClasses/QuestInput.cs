@@ -64,6 +64,7 @@ public static class QuestInput {
   }
 
   public static bool GetButton(string name) {
+    if (name == "menuButtonL" && PhoneHands.Driving) return PhoneHands.MenuHeld;
     if (DesktopMode.MouseHand && DesktopMode.KeyFor(name, out KeyCode k)) return PointerInput.GetKey(k);
     if (!OVRSafe.Available) return false;
     OVRInput.Controller c = ControllerFor(name);
@@ -78,6 +79,7 @@ public static class QuestInput {
   }
 
   public static bool GetButtonDown(string name) {
+    if (name == "menuButtonL" && PhoneHands.Driving) return PhoneHands.MenuDown; // the phone's camera hand: pinky pinch
     if (DesktopMode.MouseHand && DesktopMode.KeyFor(name, out KeyCode k)) return PointerInput.GetKeyDown(k);
     if (!OVRSafe.Available) return false;
     OVRInput.Controller c = ControllerFor(name);
@@ -92,6 +94,7 @@ public static class QuestInput {
   }
 
   public static bool GetButtonUp(string name) {
+    if (name == "menuButtonL" && PhoneHands.MenuUp) return true;
     if (DesktopMode.MouseHand && DesktopMode.KeyFor(name, out KeyCode k)) return PointerInput.GetKeyUp(k);
     if (!OVRSafe.Available) return false;
     OVRInput.Controller c = ControllerFor(name);

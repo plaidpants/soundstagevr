@@ -43,7 +43,10 @@ public class DesktopMode : MonoBehaviour {
   // (things are picked by touching, and a trigger pulled before that grabs nothing).
   static float pressedAt = -1;
   public static bool Trigger {
-    get { return pressedAt >= 0 && !keyPlaying && !drumClick && Time.unscaledTime - pressedAt > .06f; }
+    get {
+      if (PhoneHands.Driving) return PhoneHands.Pinching; // the phone's camera hand: pinch
+      return pressedAt >= 0 && !keyPlaying && !drumClick && Time.unscaledTime - pressedAt > .06f;
+    }
   }
 
   // Drum pads (2026-11-22): a click on a pad hits it - the sticks need a downward swing a
@@ -236,6 +239,8 @@ public class DesktopMode : MonoBehaviour {
     }
     if (!Application.isFocused) { TouchKey(null); keyPlaying = false; return; }
     PhoneBody(cam);
+    if (PhoneHands.Driving) { DriveByCameraHand(); return; }
+    if (cameraHand) EndCameraHand();
     if (Time.unscaledTime - menuOpenedAt < .4f) return; // the menu is opening from where the hand is
 
     // the desktop UI takes clicks over it
@@ -303,6 +308,32 @@ public class DesktopMode : MonoBehaviour {
   }
 
   public static bool Holding { get; private set; }
+
+  // The phone's camera hand (2026-12-09, PhoneHands): while a hand is seen in AR VIEW and
+  // no finger is on the screen, it moves this manipulator, like Quest hand tracking: hands
+  // mode (no controller model, a small grab sphere at the pinch), picked by touching, and
+  // a pinch is the trigger.
+  bool cameraHand;
+  void DriveByCameraHand() {
+    if (!cameraHand) {
+      cameraHand = true;
+      TouchKey(null);
+      keyPlaying = false; drumClick = false; pressedAt = -1;
+      hand.pointerTarget = null;
+      hand.pointerMode = false;
+      hand.SetHandsMode(true);
+      Debug.Log("[DesktopMode] the camera hand drives the hand");
+    }
+    MoveTipTo(PhoneHands.GrabPoint, PhoneHands.GrabRotation);
+    Holding = hand.getSelection() != null;
+  }
+  void EndCameraHand() {
+    cameraHand = false;
+    if (hand.getSelection() != null) hand.ForceRelease();
+    hand.SetHandsMode(false);
+    hand.pointerMode = true;
+    Debug.Log("[DesktopMode] touch drives the hand again");
+  }
 
   // The phone (2026-11-25): the controller is only a pointer there, and close up its
   // body fills the screen and hides what it's doing. Within phoneBodyHideDistance of the
