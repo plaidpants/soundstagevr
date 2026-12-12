@@ -228,6 +228,8 @@ For working on SoundStage or porting it:
 * [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md) — the network design
 * [CHANGELOG.md](CHANGELOG.md) — what changed in each release
 * [STORAGE.md](STORAGE.md) — where SoundStage keeps its files
+* [docs/NATIVE.md](docs/NATIVE.md) — the C++ audio library and the Android microphone plug-in: what's in them and how to build them
+* [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) — third-party software and content, and their licences
 
 ## Included dependencies
 * [Mirror](https://github.com/MirrorNetworking/Mirror) — networking (multiplayer)

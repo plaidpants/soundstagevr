@@ -337,7 +337,7 @@ public class UtpRelayTransport : Transport {
     int waiting = 0;
     if (clientPeer != null) waiting += clientPeer.pending.Count;
     foreach (Peer p in peers.Values) waiting += p.pending.Count;
-    Debug.Log("[Utp] last minute: sent " + (s / 1024) + " KB, received " + (r / 1024) + " KB (" +
+    if (LogPolicy.Periodic) Debug.Log("[Utp] last minute: sent " + (s / 1024) + " KB, received " + (r / 1024) + " KB (" +
               (bytesSent / 1024) + " / " + (bytesReceived / 1024) + " KB this session" +
               (waiting > 0 ? ", " + waiting + " reliable chunks waiting" : "") + ")");
   }

@@ -48,6 +48,21 @@ Built-in samples are on every machine; user samples (recordings, imported files)
 
 Head = SoundStage's headset model tinted per player; hands = the tracked hand mesh driven by the sender's bone rotations, the controller model, or dots (palm + fingertips) where there's no hand model (PC without a runtime, or the phone's camera hand). Poses are carried forward to "now" along their smoothed velocity (`PosePredictor`: at most 100 ms, nothing after 350 ms without a pose). Avatars get an alpha-writing pass so passthrough doesn't show through them.
 
+## Our changes to Mirror
+
+`Assets/Mirror` is **Mirror 96.0.1** from the Asset Store, imported unchanged on 2026-11-14 (commit 341036d), with two fixes since. **Keep them when upgrading Mirror** until Mirror has its own fix. Both are in `Assets/Mirror/Components/Discovery/NetworkDiscoveryBase.cs` and marked with comments starting `SoundStage`; `git log -- Assets/Mirror` lists every commit that touched Mirror (c237c7e, 44a930d).
+
+| Fix | Where | Why |
+|---|---|---|
+| Listen loops keep their own socket and stop when it's closed or replaced; errors wait 50 ms before retrying (c237c7e, 2026-11-28) | `ServerListenAsync`, `ClientListenAsync` | After `StopDiscovery()` the socket field became null while a receive was pending; the old loop then went round with a null socket, threw and swallowed the exception for ever, on the main thread. A headset that handed hosting over as it went to sleep woke up frozen (sound, no picture). Reported upstream: [Mirror #4134](https://github.com/MirrorNetworking/Mirror/issues/4134). |
+| `BroadcastDiscoveryRequest` only stops a plain client, not a host (44a930d, 2026-11-30) | `BroadcastDiscoveryRequest` | A host is also connected as a client (its own player), so the stock check stopped a host's search before it sent anything, and two lone hosts never found each other to merge. |
+
+Not changes to Mirror, but next to it: the internet transport (`Scripts/Net/UtpRelayTransport.cs`, Mirror over Unity Transport + Relay) and the LAN discovery that reports player counts (`Scripts/Net/SoundStageDiscovery.cs`) are our own files, so an upgrade doesn't touch them, but check they still compile against the new Mirror.
+
+The fixes are also kept as a patch outside the Mirror folder, so an upgrade can't delete it: `docs/patches/mirror-96.0.1-soundstage.patch` (`git apply --check` it first, then `git apply`).
+
+To upgrade: import the new Mirror, re-apply the two fixes with the patch or by hand (or check the new version fixes them: the frozen-wake test is a host whose headset sleeps while another player is joined), rebuild every platform together (the network version may change), and test hosting, joining, host migration and two lone hosts merging.
+
 ## Testing tips
 
 - Check that the `network version` line matches on every machine.

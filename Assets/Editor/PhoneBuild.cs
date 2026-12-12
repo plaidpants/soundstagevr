@@ -47,6 +47,7 @@ public static class PhoneBuild {
     readonly bool oldAutoApi;
     readonly UnityEngine.Object[] oldPreloaded;
     readonly bool oldOverrideId;
+    readonly System.Collections.Generic.List<Texture2D[]> oldIcons = new System.Collections.Generic.List<Texture2D[]>();
 
     public Settings() {
       var target = NamedBuildTarget.Android;
@@ -72,6 +73,7 @@ public static class PhoneBuild {
       PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
       PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3 });
       oldInitOnStart = InitOnStart(false);
+      SetPhoneIcons(oldIcons);
       active = true;
       Debug.Log("[PhoneBuild] " + PlayerSettings.GetApplicationIdentifier(target) + ", landscape and portrait, " +
                 (loaderRemoved ? "Oculus loader off for this build" : "no Oculus loader was on") +
@@ -91,12 +93,61 @@ public static class PhoneBuild {
       PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, oldApis);
       PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, oldAutoApi);
       InitOnStart(oldInitOnStart);
+      RestoreIcons(oldIcons);
       if (loaderRemoved) SetOculusLoader(true);
       PlayerSettings.SetPreloadedAssets(oldPreloaded);
       OverrideId(oldOverrideId);
       AssetDatabase.SaveAssets();
       Debug.Log("[PhoneBuild] Quest settings back: " + oldId + (loaderRemoved ? ", Oculus loader on" : ""));
     }
+  }
+
+  // ---- the phone's launcher icon (2026-12-10) ----
+  // The project has only the default icon (Textures/DesktopSprites/desktopIcon.png), the logo
+  // on a transparent background. A phone launcher puts such a legacy icon on a backplate of
+  // its own choosing: a Samsung tinted it yellow from the logo. The phone build gets proper
+  // Android icons instead (Textures/AppIcon): adaptive (white background layer + the logo
+  // inside the 66% safe zone as the foreground), round and legacy (logo on white). Set for
+  // the build only and put back, so the Quest build keeps its icon settings.
+  // AndroidPlatformIconKind's members are PlatformIconKind values (2022.3), and the icon calls take BuildTargetGroup
+  static readonly PlatformIconKind[] iconKinds = {
+    UnityEditor.Android.AndroidPlatformIconKind.Adaptive,
+    UnityEditor.Android.AndroidPlatformIconKind.Round,
+    UnityEditor.Android.AndroidPlatformIconKind.Legacy };
+
+  static void SetPhoneIcons(System.Collections.Generic.List<Texture2D[]> old) {
+    const string dir = "Assets/Textures/AppIcon/";
+    Texture2D bg = AssetDatabase.LoadAssetAtPath<Texture2D>(dir + "androidIconBackground.png");
+    Texture2D fg = AssetDatabase.LoadAssetAtPath<Texture2D>(dir + "androidIconForeground.png");
+    Texture2D round = AssetDatabase.LoadAssetAtPath<Texture2D>(dir + "androidIconRound.png");
+    Texture2D legacy = AssetDatabase.LoadAssetAtPath<Texture2D>(dir + "androidIconLegacy.png");
+    if (bg == null || fg == null || round == null || legacy == null) { Debug.LogWarning("[PhoneBuild] phone icons missing in " + dir + ": default icon used"); return; }
+    foreach (var kind in iconKinds) {
+      PlatformIcon[] icons = PlayerSettings.GetPlatformIcons(BuildTargetGroup.Android, kind);
+      foreach (PlatformIcon icon in icons) {
+        old.Add(icon.GetTextures());
+        if (kind.Equals(UnityEditor.Android.AndroidPlatformIconKind.Adaptive)) { icon.SetTexture(bg, 0); icon.SetTexture(fg, 1); } // layer 0 background, 1 foreground
+        else icon.SetTexture(kind.Equals(UnityEditor.Android.AndroidPlatformIconKind.Round) ? round : legacy, 0);
+      }
+      PlayerSettings.SetPlatformIcons(BuildTargetGroup.Android, kind, icons);
+    }
+    Debug.Log("[PhoneBuild] phone icons: adaptive (white background), round and legacy");
+  }
+
+  static void RestoreIcons(System.Collections.Generic.List<Texture2D[]> old) {
+    if (old.Count == 0) return;
+    int n = 0;
+    foreach (var kind in iconKinds) {
+      PlatformIcon[] icons = PlayerSettings.GetPlatformIcons(BuildTargetGroup.Android, kind);
+      foreach (PlatformIcon icon in icons) {
+        Texture2D[] t = n < old.Count ? old[n] : null;
+        n++;
+        if (t == null) continue;
+        for (int layer = 0; layer < icon.maxLayerCount; layer++) icon.SetTexture(layer < t.Length ? t[layer] : null, layer);
+      }
+      PlayerSettings.SetPlatformIcons(BuildTargetGroup.Android, kind, icons);
+    }
+    old.Clear();
   }
 
   // ProjectSettings' overrideDefaultApplicationIdentifier (no PlayerSettings API for it)

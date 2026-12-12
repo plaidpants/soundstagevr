@@ -17,10 +17,14 @@ Releases of this fork (Quest, Windows, Android phone). Full notes for each relea
 **Phone**
 - **AR VIEW:** the phone's camera shows SoundStage in your real room (ARCore), and the phone can join a headset's room by marking the same two spots.
 - Your hand, seen by the phone's camera, is shown on the phone and to the other players (shown only; it doesn't control anything yet).
+- The phone's app icon has a white background, like the logo (a Samsung launcher had tinted it yellow).
 
 **Under the hood**
 - Meta XR Core SDK 201 replaces the old Oculus Integration; the Quest 3S runs as itself.
 - Release builds keep their debug symbols; new *Build Windows (release)* menu item.
+- Release builds log less (no periodic status lines, no stack traces on ordinary log lines).
+- Label fonts replaced with open-licence ones of the same size and shape (the original release's Myriad Pro and Arial Bold could not be redistributed).
+- Privacy policy updated for the phone's camera and ARCore, and the Quest 3's depth data; third-party notices, native code and Mirror changes documented.
 
 ## 0.2.0 (2026-12-08)
 - Multiplayer beats line up over the internet, whichever device hosts.

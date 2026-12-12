@@ -19,7 +19,7 @@
 <body>
 
 <h1>Privacy Policy</h1>
-<div class="updated">SoundStage VR (Meta Quest and Windows) &middot; Last updated November 18, 2026</div>
+<div class="updated">SoundStage VR (Meta Quest, Windows and Android phones) &middot; Last updated December 11, 2026</div>
 
 <p>SoundStage VR ("SoundStage", "the App") is a free virtual-reality music studio. It is maintained by
 James Surine ("I", "me") from the open-source SoundStage project, which Google LLC and Logan Olson
@@ -34,16 +34,31 @@ project; that company has no part in this version or in this policy.</p>
 which connects the players, receives your IP address and an anonymous ID for your install of the App.</div>
 
 <p><b>Used on your device only.</b> SoundStage has no accounts, ads, analytics or tracking. Your scenes,
-samples, recordings, settings and the App's log files are stored on your headset or PC and are never sent
+samples, recordings, settings and the App's log files are stored on your headset, PC or phone and are never sent
 to me. The App uses these device features only while you use them:</p>
 <ul>
   <li><b>Microphone</b> (the Microphone device): sound is processed on your device. It is saved only if you
-      record it, and is never streamed to anyone.</li>
+      record it, and is never streamed to anyone. <b>CALIBRATE AUDIO DELAY</b> also uses the microphone for a few
+      seconds to time clicks from the device's own speaker; nothing is recorded or kept.</li>
   <li><b>Hand and controller tracking, head position</b>: used to draw and control the studio.</li>
+  <li><b>Passthrough and room depth</b> (Meta Quest, when you turn passthrough on): the headset shows your room;
+      the App never receives the camera images. On a Quest 3 or 3S, with your permission (Android's "spatial data"
+      permission), the App uses the headset's depth information so real hands and objects can hide virtual ones.
+      It is used on the headset as each frame is drawn, and is never stored or sent anywhere.</li>
+  <li><b>Camera</b> (Android phone, only in <b>AR VIEW</b>, with your permission): the camera image is shown behind
+      the studio and used on the phone to track the phone's position in the room and to find your hand
+      (the hand is found on the phone with Google's MediaPipe; the result is a set of hand points). Camera images
+      are never saved or sent. Your hand's points are shared with the players in your session, as your hand is on a
+      headset.</li>
   <li><b>Files you add</b> (your own samples and images): read from your device's storage.</li>
 </ul>
 
-<p><b>Local multiplayer</b> (same network): headsets and PCs on your local network find each other and
+<p><b>Google Play Services for AR (ARCore)</b>: AR VIEW on Android phones runs on ARCore, which is provided by
+Google LLC and governed by the
+<a href="https://policies.google.com/privacy">Google Privacy Policy</a>. ARCore is only started when you turn
+AR VIEW on.</p>
+
+<p><b>Local multiplayer</b> (same network): headsets, PCs and phones on your local network find each other and
 exchange data directly. Nothing goes over the internet or to me.</p>
 
 <p><b>Internet multiplayer</b> (optional; you agree to its terms in the App before using it): players are
@@ -78,6 +93,7 @@ share your information.</div>
   <li><b>Unity Technologies</b>, to run internet sessions (section 1).</li>
   <li><b>Meta</b> runs the Quest platform and the Horizon Store; their handling of your data is covered by
       Meta's own privacy policy. SoundStage does not read your Meta account information.</li>
+  <li><b>Google</b> provides ARCore for AR VIEW on Android phones (section 1), under Google's privacy policy.</li>
   <li><b>When required by law</b>, I would disclose what I hold, which is nothing beyond emails you send me.</li>
 </ul>
 

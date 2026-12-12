@@ -328,7 +328,7 @@ public class GlowFast : MonoBehaviour {
 
     framesSum++;
     if (Time.unscaledTime >= logAt) {
-      if (logAt > 0 && framesSum > 0)
+      if (logAt > 0 && framesSum > 0 && LogPolicy.Periodic)
         Debug.Log("[GlowFast] glow cameras + blur " + (renderMsSum / framesSum).ToString("F2") + " ms CPU a frame (within " +
                   glowDistance.ToString("F1") + " m" + (autoDistance ? ", auto " + minGlowDistance.ToString("F0") + "-" + maxGlowDistance.ToString("F0") + " m" : "") +
                   ", detail x" + glowLodScale.ToString("F1") + ")" +

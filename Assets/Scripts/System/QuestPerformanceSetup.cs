@@ -214,7 +214,7 @@ public class QuestPerformanceSetup : MonoBehaviour {
   static void SetScale(float scale, string why) {
     if (Mathf.Approximately(XRSettings.eyeTextureResolutionScale, scale)) return;
     XRSettings.eyeTextureResolutionScale = scale;
-    Debug.Log("[QuestPerformanceSetup] render scale " + scale.ToString("F1") + " (" + why + ")");
+    if (LogPolicy.Periodic) Debug.Log("[QuestPerformanceSetup] render scale " + scale.ToString("F1") + " (" + why + ")");
   }
 
   // The app's CPU and GPU time per frame from the runtime, in ms (null if not offered)
@@ -260,7 +260,7 @@ public class QuestPerformanceSetup : MonoBehaviour {
     }
 
     if (Time.unscaledTime < statsAt) return;
-    if (statsAt > 0)
+    if (statsAt > 0 && LogPolicy.Periodic)
       Debug.Log("[QuestPerformanceSetup] " + (statsFrames / 15f).ToString("F1") + " fps at " + hz + " Hz, " + slowFrames +
                 " slow frame(s); render scale " + minScale.ToString("F2") + "-" + maxScale.ToString("F2") +
                 " (" + ModeName(EffectiveResolutionMode).ToLower() + ")" +

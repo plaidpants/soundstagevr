@@ -167,7 +167,7 @@ public class masterLimiter : MonoBehaviour {
     int clipped = clippedSamples;
 
     // only log when there's something worth knowing
-    if (reductionDb < -0.5f || clipped > 0 || maxLoad > 0.5f) {
+    if (LogPolicy.Periodic && (reductionDb < -0.5f || clipped > 0 || maxLoad > 0.5f)) {
       UnityEngine.Debug.Log(string.Format(
         "[masterLimiter] last 5s: max gain reduction {0:F1} dB, soft-clipped samples {1}, audio DSP load avg {2:P0} max {3:P0}",
         reductionDb, clipped, avgLoad, maxLoad));

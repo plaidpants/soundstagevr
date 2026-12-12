@@ -83,7 +83,7 @@ public class NetTraffic : MonoBehaviour {
       }
       string role = NetworkServer.active ? "host" : "client";
       string kind = NetSession.CurrentMode == NetSession.Mode.Internet ? "internet (relay)" : "local";
-      Debug.Log("[NetTraffic] last " + dt.ToString("F0") + " s, " + role + ", " + kind + ", " + NetPlayer.all.Count + " players: sent " +
+      if (LogPolicy.Periodic) Debug.Log("[NetTraffic] last " + dt.ToString("F0") + " s, " + role + ", " + kind + ", " + NetPlayer.all.Count + " players: sent " +
                 KBs(outBytes, dt) + " (" + (outMsgs / dt).ToString("F0") + " msg/s), received " + KBs(inBytes, dt) +
                 " (" + (inMsgs / dt).ToString("F0") + " msg/s); most sent: " + (sb.Length > 0 ? sb.ToString() : "-"));
     }

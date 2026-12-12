@@ -203,7 +203,7 @@ public class NetClock : MonoBehaviour {
     NetClockMsg m = Sample();
     lastSentBpm = m.bpm;
     NetSync.SendClock(m);
-    if (sentCount++ % 20 == 0)
+    if (sentCount++ % 20 == 0 && LogPolicy.Periodic)
       Debug.Log("[NetClock] host: sent clock to " + (NetworkServer.connections.Count - 1) + " headset(s), bpm " + m.bpm.ToString("F1") + ", " + m.lfoIds.Length + " LFO(s), running=" + m.running);
   }
 
@@ -360,7 +360,7 @@ public class NetClock : MonoBehaviour {
     // small gaps: run a little fast / slow until closed (a jump skips or repeats beats)
     if (System.Math.Abs(error) > snapSeconds) mc.AdjustClock(error);
     else mc.SlewClock(System.Math.Abs(error) < deadband ? 0 : error);
-    if (logCount++ % 20 == 0) // first one at once, then every ~10 s
+    if (logCount++ % 20 == 0 && LogPolicy.Periodic) // first one at once, then every ~10 s
       Debug.Log("[NetClock] measure off by " + (error * 1000).ToString("F1") + " ms (ping " + (NetworkTime.rtt * 1000).ToString("F0") + " ms)");
 
     // LFOs

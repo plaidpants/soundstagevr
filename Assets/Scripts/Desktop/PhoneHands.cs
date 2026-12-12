@@ -428,7 +428,7 @@ public class PhoneHands : MonoBehaviour {
   }
 
   void Stats() {
-    if (results > 0 || framesSent > 0)
+    if ((results > 0 || framesSent > 0) && LogPolicy.Periodic)
       Debug.Log("[PhoneHands] " + (results / Mathf.Max(1f, Time.unscaledTime - statsAt)).ToString("F1") + " results/s, " +
                 (latencySum / Mathf.Max(1, results)).ToString("F0") + " ms each, " + (tracking ? (isRight ? "right" : "left") + " hand seen" : "no hand") +
                 ", frame " + frameW + "x" + frameH + ", depth " + (depthOk ? depthW + "x" + depthH : "none: " + depthWhy) + " (used " + depthUsed + "x), hand scale " + handScale.ToString("F2") +

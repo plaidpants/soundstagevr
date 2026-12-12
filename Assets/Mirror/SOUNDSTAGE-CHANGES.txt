@@ -1,0 +1,5 @@
+SoundStage keeps two fixes in this copy of Mirror 96.0.1, both in
+Components/Discovery/NetworkDiscoveryBase.cs (search for "SoundStage").
+Re-apply them when upgrading Mirror, unless the new version fixes them.
+Details: docs/MULTIPLAYER.md, "Our changes to Mirror".
+The patch: docs/patches/mirror-96.0.1-soundstage.patch (git apply).
