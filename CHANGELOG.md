@@ -2,7 +2,7 @@
 
 Releases of this fork (Quest, Windows, Android phone). Full notes for each release are on the [GitHub releases page](https://github.com/plaidpants/soundstagevr/releases).
 
-## 0.2.1 (in progress)
+## 0.2.1 (2026-12-12)
 
 **Performance (Quest)**
 - New **FAST glow**, the default on Android: renders only the glowing parts into a small texture instead of a full-screen bloom. About half the GPU cost, holds 120 Hz in normal scenes. Glow fades out with distance; the range adapts to the CPU load.
