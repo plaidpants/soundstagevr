@@ -134,13 +134,14 @@ public class adsrSignalGenerator : signalGenerator {
   int curFrame = 0;
   int frameCount = 0;
   public override void processBuffer(float[] buffer, double dspTime, int channels) {
+    signalGenerator inc = incoming; // (read once: a cable pulled on the main thread can clear or swap these mid-buffer, 2026-12-12)
     ADSRSignalGenerator(buffer, buffer.Length, channels, frames, ref frameCount, active, ref ADSRvolume, volumes, startVal, ref curFrame, sustaining);
 
-    if (incoming != null && _devinterface != null) {
+    if (inc != null && _devinterface != null) {
       if (pulseBuffer.Length != buffer.Length)
         System.Array.Resize(ref pulseBuffer, buffer.Length);
 
-      incoming.Pull(pulseBuffer, dspTime, channels);
+      inc.Pull(pulseBuffer, dspTime, channels);
       // The gate (2026-11-22): on while the input goes above zero anywhere in the buffer.
       // It used to be "on unless the input sits still at a negative value"
       // (GetBinaryState), so anything that keeps moving - a sine or saw from an

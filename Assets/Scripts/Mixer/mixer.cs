@@ -42,9 +42,11 @@ public class mixer : signalGenerator {
 
       SetArrayToSingleValue(b[i], buffer.Length, 0.0f);
 
-      if (i < incoming.Count) {
-        if (incoming[i] != null) incoming[i].Pull(b[i], dspTime, channels);
-      }
+      // (2026-12-12) the list changes on the main thread (channels added or removed as the
+      // mixer is stretched) while this runs on the audio thread: fetch each entry once, safely
+      signalGenerator s;
+      try { s = incoming[i]; } catch (System.ArgumentOutOfRangeException) { continue; }
+      if (s != null) s.Pull(b[i], dspTime, channels);
     }
 
     for (int i = 0; i < count; i++) AddArrays(buffer, b[i], buffer.Length);

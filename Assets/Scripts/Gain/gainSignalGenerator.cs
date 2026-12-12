@@ -26,13 +26,14 @@ public class gainSignalGenerator : signalGenerator {
   
 
   public override void processBuffer(float[] buffer, double dspTime, int channels) {
+    signalGenerator inc = incoming; // (read once: a cable pulled on the main thread can clear or swap these mid-buffer, 2026-12-12)
 
-    if (incoming != null) incoming.Pull(buffer, dspTime, channels);
+    if (inc != null) inc.Pull(buffer, dspTime, channels);
 
     bool clipped = false;
     for(int n = 0; n < buffer.Length; n++) 
     {
-      fader = Mathf.Clamp01(fader + ( (!active || incoming == null) ? -0.005f : 0.005f)); // fade out or in
+      fader = Mathf.Clamp01(fader + ( (!active || inc == null) ? -0.005f : 0.005f)); // fade out or in
       float v = buffer[n] * amp;
       if (v > 1f || v < -1f) { clipped = true; v = v > 0 ? 1f : -1f; }
       buffer[n] = v * fader;

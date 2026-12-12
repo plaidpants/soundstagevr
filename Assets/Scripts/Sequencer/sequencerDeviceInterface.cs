@@ -234,12 +234,13 @@ public class sequencerDeviceInterface : deviceInterface, INetBeatSync, INetPulse
 
   float[] _scratch_playBuffer; // reused audio-thread scratch (see AudioBufferPool)
   private void OnAudioFilterRead(float[] buffer, int channels) {
-    if (externalPulse == null) return;
+    signalGenerator ext = externalPulse; // (read once: a cable pulled on the main thread can clear or swap these mid-buffer, 2026-12-12)
+    if (ext == null) return;
 
     double dspTime = AudioSettings.dspTime;
 
     float[] playBuffer = AudioBufferPool.GetCleared(ref _scratch_playBuffer, buffer.Length);
-    externalPulse.Pull(playBuffer, dspTime, channels);
+    ext.Pull(playBuffer, dspTime, channels);
     if (pulse.BeginBuffer()) _beatManager.Resync(pulse.Frac); // took the host's start point
 
     for (int i = 0; i < playBuffer.Length; i += channels) {

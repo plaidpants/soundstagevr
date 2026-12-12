@@ -180,27 +180,28 @@ public class filterSignalGenerator : signalGenerator {
     
     public override void processBuffer(float[] buffer, double dspTime, int channels)
     {
+        signalGenerator inc = incoming, ctl = controlIncoming; // (read once: a cable pulled on the main thread can clear or swap these mid-buffer, 2026-12-12)
         if (bufferCopy.Length != buffer.Length)
             System.Array.Resize(ref bufferCopy, buffer.Length);
 
         if (controlBuffer.Length != buffer.Length)
             System.Array.Resize(ref controlBuffer, buffer.Length);
 
-        if (controlIncoming != null)
+        if (ctl != null)
         {
-            controlIncoming.Pull(controlBuffer, dspTime, channels);
+            ctl.Pull(controlBuffer, dspTime, channels);
             controlFloat = controlBuffer[controlBuffer.Length - 1];
         }
 
         // if silent, 0 out and return
-        if (!incoming || curType == filterType.none)
+        if (!inc || curType == filterType.none)
         {
             SetArrayToSingleValue(buffer, buffer.Length, 0.0f);
             SetArrayToSingleValue(bufferCopy, bufferCopy.Length, 0.0f);
             return;            
         }
 
-        incoming.Pull(buffer, dspTime, channels);
+        inc.Pull(buffer, dspTime, channels);
 
         // if pass through, just end
         if (curType == filterType.pass)

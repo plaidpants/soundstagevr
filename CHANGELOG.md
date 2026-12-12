@@ -20,10 +20,12 @@ Releases of this fork (Quest, Windows, Android phone). Full notes for each relea
 - The phone's app icon has a white background, like the logo (a Samsung launcher had tinted it yellow).
 
 **Under the hood**
+- **Crash fix:** removing a tape (or deleting a device) while its sample was playing could crash the app in the native sample player (found by the test harness on a phone, twice in 40 minutes). Also smaller audio-thread races when cables are pulled or a mixer / splitter is resized.
+- Memory over long sessions: deleted devices (with their samples) no longer stay in memory when one was deleted mid-press; leftover materials, meshes and textures are freed every few minutes after devices are deleted; cables, panoramas, the camera and the video player free theirs at once.
 - Meta XR Core SDK 201 replaces the old Oculus Integration; the Quest 3S runs as itself.
 - Release builds keep their debug symbols; new *Build Windows (release)* menu item.
 - Release builds log less (no periodic status lines, no stack traces on ordinary log lines).
-- Label fonts replaced with open-licence ones of the same size and shape (the original release's Myriad Pro and Arial Bold could not be redistributed).
+- Label fonts replaced with open-licence ones of the same size and shape (the original release's Myriad Pro, Arial Bold and Liquid Crystal could not be redistributed).
 - Privacy policy updated for the phone's camera and ARCore, and the Quest 3's depth data; third-party notices, native code and Mirror changes documented.
 
 ## 0.2.0 (2026-12-08)

@@ -86,7 +86,8 @@ public class fader : signalGenerator {
   }
 
   public override void processBuffer(float[] buffer, double dspTime, int channels) {
-    if (!active || (incomingA == null && incomingB == null)) {
+    signalGenerator a = incomingA, b = incomingB; // (read once: a cable pulled on the main thread can clear or swap these mid-buffer, 2026-12-12)
+    if (!active || (a == null && b == null)) {
       SetArrayToSingleValue(buffer, buffer.Length, 0.0f);
       return;
     }
@@ -95,18 +96,18 @@ public class fader : signalGenerator {
     float p = sliderPercent;
     bool samePercent = System.Math.Abs(lastpercent - sliderPercent) < 0.00001;
 
-    if (incomingA != null && incomingB != null) {
+    if (a != null && b != null) {
       if (bufferB.Length != buffer.Length)
         System.Array.Resize(ref bufferB, buffer.Length);
 
       SetArrayToSingleValue(bufferB, bufferB.Length, 0.0f);
 
-      incomingA.Pull(buffer, dspTime, channels);
-      incomingB.Pull(bufferB, dspTime, channels);
-    } else if (incomingA != null) incomingA.Pull(buffer, dspTime, channels);
-    else incomingB.Pull(buffer, dspTime, channels);
+      a.Pull(buffer, dspTime, channels);
+      b.Pull(bufferB, dspTime, channels);
+    } else if (a != null) a.Pull(buffer, dspTime, channels);
+    else b.Pull(buffer, dspTime, channels);
 
-    processFader(buffer, buffer.Length, channels, bufferB, bufferB.Length, incomingA != null, incomingB != null, samePercent, lastpercent, sliderPercent);
+    processFader(buffer, buffer.Length, channels, bufferB, bufferB.Length, a != null, b != null, samePercent, lastpercent, sliderPercent);
 
     lastpercent = sliderPercent;
   }

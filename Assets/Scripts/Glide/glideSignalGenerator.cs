@@ -29,8 +29,9 @@ public class glideSignalGenerator : signalGenerator {
   public float div = 150f;
 
   public override void processBuffer(float[] buffer, double dspTime, int channels) {
+    signalGenerator inc = incoming; // (read once: a cable pulled on the main thread can clear or swap these mid-buffer, 2026-12-12)
     
-    if (incoming == null) // DC Gen
+    if (inc == null) // DC Gen
     {
       for (int n = 0; n < buffer.Length; n += 1)
       {
@@ -38,7 +39,7 @@ public class glideSignalGenerator : signalGenerator {
       }
     } else { // Glide
 
-      incoming.Pull(buffer, dspTime, channels);
+      inc.Pull(buffer, dspTime, channels);
 
       for (int n = 0; n < buffer.Length; n += 2)
       {

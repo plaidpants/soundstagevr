@@ -121,10 +121,13 @@ public class clipPlayerComplex : clipPlayer {
   public float headOffset = 0f;
   public float tailOffset = 0f;
   public void updateTrackBounds() {
-    if (!loaded) return;
-    sampleBounds[0] = (int)((clipSamples.Length / clipChannels - 1) * Mathf.Clamp01( (headGen == null) ? trackBounds.x : headOffset ));
-    sampleBounds[1] = (int)((clipSamples.Length / clipChannels - 1) * Mathf.Clamp01( (tailGen == null) ? trackBounds.y : tailOffset ));
-    if (sampleBounds[0] >= sampleBounds[1]) sampleBounds[0] = sampleBounds[1] - 10; // sanity check
+    lock (clipLock) { // (2026-12-12) the main thread trims while the audio thread plays: see clipPlayer.clipLock
+      if (!loaded) return;
+      sampleBounds[0] = (int)((clipSamples.Length / clipChannels - 1) * Mathf.Clamp01( (headGen == null) ? trackBounds.x : headOffset ));
+      sampleBounds[1] = (int)((clipSamples.Length / clipChannels - 1) * Mathf.Clamp01( (tailGen == null) ? trackBounds.y : tailOffset ));
+      if (sampleBounds[0] >= sampleBounds[1]) sampleBounds[0] = sampleBounds[1] - 10; // sanity check
+      if (sampleBounds[0] < 0) sampleBounds[0] = 0; // (2026-12-12) a clip under 10 frames: never before the start (the native player reads by address)
+    }
   }
 
   // Waveform drawn by the GPU like the recorder / looper (2026-11): a column texture of
@@ -264,6 +267,7 @@ public class clipPlayerComplex : clipPlayer {
   }
 
   public override void processBuffer(float[] buffer, double dspTime, int channels) {
+    signalGenerator spd = speedGen, amp = ampGen, seq = seqGen, head = headGen, tail = tailGen; // (read once: a cable pulled on the main thread can clear or swap these mid-buffer, 2026-12-12)
     if (!loaded) return;
     floatingBufferCount = _lastBuffer;
     if (netSeekFrames >= 0) { floatingBufferCount = _lastBuffer = netSeekFrames; netSeekFrames = -1; }
@@ -281,21 +285,21 @@ public class clipPlayerComplex : clipPlayer {
       System.Array.Resize(ref tailBuffer, buffer.Length);
 
 
-    if (speedGen != null) speedGen.Pull(speedBuffer, dspTime, channels);
-    if (ampGen != null) ampGen.Pull(ampBuffer, dspTime, channels);
-    if (seqGen != null) seqGen.Pull(seqBuffer, dspTime, channels);
+    if (spd != null) spd.Pull(speedBuffer, dspTime, channels);
+    if (amp != null) amp.Pull(ampBuffer, dspTime, channels);
+    if (seq != null) seq.Pull(seqBuffer, dspTime, channels);
 
-    if (headGen != null)
+    if (head != null)
     {
-      headGen.Pull(headBuffer, dspTime, channels);
+      head.Pull(headBuffer, dspTime, channels);
       headOffset = (headBuffer[0] + 1) * 0.5f * headTrim; // -1,1 mapping 
     } else {
       headOffset = 0f;
     }
 
-    if (tailGen != null)
+    if (tail != null)
     {
-      tailGen.Pull(tailBuffer, dspTime, channels);
+      tail.Pull(tailBuffer, dspTime, channels);
       tailOffset = 1 - (tailBuffer[0] + 1) * 0.5f * tailTrim; // inverted -1,1 mapping
     }
     else
@@ -303,12 +307,16 @@ public class clipPlayerComplex : clipPlayer {
       tailOffset = 0f;
     }
 
+    // the clip can't be swapped or let go from here to the end (clipLock, 2026-12-12)
+    lock (clipLock) {
+    System.IntPtr clip = ClipAddress();
+    if (clip == System.IntPtr.Zero) return;
     updateTrackBounds(); // might be overkill!
 
     if (!scrubGrabbed && !turntableGrabbed) {
       bool curActive = active;
-      floatingBufferCount = ClipSignalGeneratorD(buffer, speedBuffer, ampBuffer, seqBuffer, buffer.Length, lastSeqGen, channels, speedGen != null, ampGen != null, seqGen != null, floatingBufferCount, sampleBounds,
-          playbackSpeed, m_ClipHandle.AddrOfPinnedObject(), clipChannels, amplitude, playdirection, looping, _sampleDuration, bufferCount, ref active);
+      floatingBufferCount = ClipSignalGeneratorD(buffer, speedBuffer, ampBuffer, seqBuffer, buffer.Length, lastSeqGen, channels, spd != null, amp != null, seq != null, floatingBufferCount, sampleBounds,
+          playbackSpeed, clip, clipChannels, amplitude, playdirection, looping, _sampleDuration, bufferCount, ref active);
       if (curActive != active) _sampleInterface.playEvent(active);
 
       lp_filter[0] = buffer[buffer.Length - 2];
@@ -323,7 +331,7 @@ public class clipPlayerComplex : clipPlayer {
         floatingBufferCount += amount;
 
         float endAmplitude = amplitude;
-        if (ampGen != null) endAmplitude = endAmplitude * ((ampBuffer[i] + 1) / 2f);
+        if (amp != null) endAmplitude = endAmplitude * ((ampBuffer[i] + 1) / 2f);
         ScrubSample(buffer, i, scrubPos, amount, endAmplitude);
 
         dspTime += _sampleDuration;
@@ -340,7 +348,7 @@ public class clipPlayerComplex : clipPlayer {
         else if (bufferCount < sampleBounds[0]) floatingBufferCount = bufferCount = sampleBounds[1];
 
         float endAmplitude = amplitude;
-        if (ampGen != null) endAmplitude = endAmplitude * ((ampBuffer[i] + 1) / 2f);
+        if (amp != null) endAmplitude = endAmplitude * ((ampBuffer[i] + 1) / 2f);
 
         ScrubSample(buffer, i, scrubPos, amount, endAmplitude);
 
@@ -352,6 +360,7 @@ public class clipPlayerComplex : clipPlayer {
 
     _lastBuffer = floatingBufferCount;
     samplePos = (float)floatingBufferCount * clipChannels / clipSamples.Length;
+    } // lock (clipLock)
   }
 
   float[] lp_filter = new float[] { 0, 0 };

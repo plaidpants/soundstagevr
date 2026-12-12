@@ -27,15 +27,16 @@ public class valveSignalGenerator : signalGenerator {
 
   float[] _scratch_controlBuffer; // reused audio-thread scratch (see AudioBufferPool)
   public override void processBuffer(float[] buffer, double dspTime, int channels) {
+    signalGenerator inc = incoming, ctl = controlSig; // (read once: a cable pulled on the main thread can clear or swap these mid-buffer, 2026-12-12)
     if (!active) {
       SetArrayToSingleValue(buffer, buffer.Length, -1f);
       return;
     }
 
     float[] controlBuffer = AudioBufferPool.GetCleared(ref _scratch_controlBuffer, buffer.Length);
-    if (controlSig != null) controlSig.Pull(controlBuffer, dspTime, channels);
-    if (incoming != null) incoming.Pull(buffer, dspTime, channels);
+    if (ctl != null) ctl.Pull(controlBuffer, dspTime, channels);
+    if (inc != null) inc.Pull(buffer, dspTime, channels);
 
-    GateProcessBuffer(buffer, buffer.Length, channels, (incoming != null), controlBuffer, (controlSig != null), amp);
+    GateProcessBuffer(buffer, buffer.Length, channels, (inc != null), controlBuffer, (ctl != null), amp);
   }
 }

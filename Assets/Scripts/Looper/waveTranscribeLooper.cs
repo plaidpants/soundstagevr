@@ -354,6 +354,7 @@ public class waveTranscribeLooper : signalGenerator, INetBeatSync {
   float[] _scratch_recBuffer; // reused audio-thread scratch (see AudioBufferPool)
   float[] _scratch_playBuffer; // reused audio-thread scratch (see AudioBufferPool)
   public override void processBuffer(float[] buffer, double dspTime, int channels) {
+    signalGenerator recSig = _deviceInterface.recordTrigger.signal, playSig = _deviceInterface.playTrigger.signal, inc = incoming; // (read once: a cable pulled on the main thread can clear or swap these mid-buffer, 2026-12-12)
     int tempColumnMult = columnMult;
 
     if (lastIncomingDspTime == dspTime) {
@@ -369,15 +370,15 @@ public class waveTranscribeLooper : signalGenerator, INetBeatSync {
     float[] recBuffer = AudioBufferPool.GetCleared(ref _scratch_recBuffer, buffer.Length);
     float[] playBuffer = AudioBufferPool.GetCleared(ref _scratch_playBuffer, buffer.Length);
 
-    if (_deviceInterface.recordTrigger.signal != null) _deviceInterface.recordTrigger.signal.Pull(recBuffer, dspTime, channels);
-    if (_deviceInterface.playTrigger.signal != null) _deviceInterface.playTrigger.signal.Pull(playBuffer, dspTime, channels);
+    if (recSig != null) recSig.Pull(recBuffer, dspTime, channels);
+    if (playSig != null) playSig.Pull(playBuffer, dspTime, channels);
 
-    if (incoming != null) incoming.Pull(buffer, dspTime, channels);
+    if (inc != null) inc.Pull(buffer, dspTime, channels);
 
     Color curWaveLine = waveLine;
     Color curWaveBG = waveBG;
     for (int i = 0; i < buffer.Length; i += channels) {
-      if (_deviceInterface.playTrigger.signal != null) {
+      if (playSig != null) {
         if (playBuffer[i] > lastPlaySig[1] && lastPlaySig[1] <= lastPlaySig[0]) {
           playing = true;
           curBufferIndex = 0;
@@ -388,7 +389,7 @@ public class waveTranscribeLooper : signalGenerator, INetBeatSync {
         lastPlaySig[1] = playBuffer[i];
       }
 
-      if (_deviceInterface.recordTrigger.signal != null) {
+      if (recSig != null) {
         if (recBuffer[i] > lastRecSig[1] && lastRecSig[1] <= lastRecSig[0]) {
           recording = !recording;
           _deviceInterface.buttons[0].phantomHit(recording);
@@ -433,7 +434,7 @@ public class waveTranscribeLooper : signalGenerator, INetBeatSync {
           }
           curBufferIndex = 0;
 
-          if (_deviceInterface.playTrigger.signal != null) Stop();
+          if (playSig != null) Stop();
 
           if (recordRequested) {
             recording = true;

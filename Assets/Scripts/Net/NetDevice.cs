@@ -78,6 +78,9 @@ public class NetDevice : MonoBehaviour {
   }
 
   void OnDestroy() {
+    deviceInterface di = GetComponent<deviceInterface>(); // (2026-12-12) memory test: is the device freed once gone?
+    LeakWatch.Watch(di != null ? (object)di : this, "device " + name.Replace("(Clone)", "").Trim());
+    if (di != null) AssetSweeper.DeviceDeleted(); // its leftover material / mesh copies are freed in a while
     all.Remove(this);
     if (tools != null) foreach (manipObject m in tools) if (m != null) toolOwner.Remove(m);
     if (netId != 0 && byId.TryGetValue(netId, out NetDevice d) && d == this) byId.Remove(netId);

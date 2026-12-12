@@ -27,6 +27,7 @@ public static class TouchTracker {
 
   // debounce: a fingertip (FingertipPoker) - its release waits releaseDelay
   public static void Touch(manipObject o, bool on, manipulator m, bool debounce = false) {
+    PruneDestroyed();
     if (o == null) return;
     int c;
     counts.TryGetValue(o, out c);
@@ -38,6 +39,19 @@ public static class TouchTracker {
       if (debounce && releaseDelay > 0) { pending[o] = new Pending { time = Time.unscaledTime, m = m }; Ticker.Ensure(); }
       else o.onTouch(false, m);
     }
+  }
+
+  // (2026-12-12) a control destroyed while touched (its device deleted mid-press) never got
+  // its release - the early return above - so it stayed a key here for good, and through
+  // it the whole deleted device, its sample and everything cabled to it: the memory test
+  // found deleted devices piling up. Destroyed ones are dropped on the next touch.
+  static readonly List<manipObject> gone = new List<manipObject>();
+  static void PruneDestroyed() {
+    if (counts.Count == 0) return;
+    gone.Clear();
+    foreach (manipObject k in counts.Keys) if (k == null) gone.Add(k);
+    foreach (manipObject k in gone) counts.Remove(k);
+    gone.Clear();
   }
 
   static void Tick() {

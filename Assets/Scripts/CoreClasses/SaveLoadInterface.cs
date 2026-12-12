@@ -160,6 +160,9 @@ public class SaveLoadInterface : MonoBehaviour {
 
     omniPlug[] plugs = FindObjectsOfType(typeof(omniPlug)) as omniPlug[];
     foreach (omniPlug p in plugs) {
+      // (2026-12-12) a cable whose other end or jack was destroyed this frame (its device
+      // deleted; the plugs themselves go at the end of the frame) has nothing to save
+      if (p.connected == null || p.otherPlug == null) continue;
       set.PlugList.Add(p.GetData());
     }
     return set;

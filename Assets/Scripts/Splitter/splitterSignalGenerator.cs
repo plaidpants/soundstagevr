@@ -50,6 +50,7 @@ public class splitterSignalGenerator : signalGenerator {
   }
 
   public override void processBuffer(float[] buffer, double dspTime, int channels) {
+    signalGenerator inc = incoming; // (read once: a cable pulled on the main thread can clear or swap these mid-buffer, 2026-12-12)
     if (flow) {
 
       if (lastIncomingDspTime != dspTime) {
@@ -57,16 +58,16 @@ public class splitterSignalGenerator : signalGenerator {
         if (buffer.Length != curBuffer.Length)
           System.Array.Resize(ref curBuffer, buffer.Length);
 
-        if (incoming == null) SetArrayToSingleValue(buffer, buffer.Length, 0.0f);
-        else incoming.Pull(buffer, dspTime, channels);
+        if (inc == null) SetArrayToSingleValue(buffer, buffer.Length, 0.0f);
+        else inc.Pull(buffer, dspTime, channels);
 
         SetArrayToSingleValue(curBuffer, buffer.Length, 0.0f);
         CopyArray(buffer, curBuffer, buffer.Length);
       } else CopyArray(curBuffer, buffer, buffer.Length);
 
     } else {
-      if (incoming == null) SetArrayToSingleValue(buffer, buffer.Length, 0.0f);
-      else incoming.Pull(buffer, dspTime, channels);
+      if (inc == null) SetArrayToSingleValue(buffer, buffer.Length, 0.0f);
+      else inc.Pull(buffer, dspTime, channels);
 
       int count = nodes.Count;
 
@@ -76,9 +77,11 @@ public class splitterSignalGenerator : signalGenerator {
 
         SetArrayToSingleValue(mergeBuffers[i], buffer.Length, 0.0f);
 
-        if (i < nodes.Count) {
-          if (nodes[i] != null) nodes[i].Pull(mergeBuffers[i], dspTime, channels);
-        }
+        // (2026-12-12) the list changes on the main thread (outputs added or removed as the
+        // splitter is stretched) while this runs on the audio thread: fetch each entry once, safely
+        splitterNodeSignalGenerator node;
+        try { node = nodes[i]; } catch (System.ArgumentOutOfRangeException) { continue; }
+        if (node != null) node.Pull(mergeBuffers[i], dspTime, channels);
       }
 
       for (int i = 0; i < count; i++) AddArrays(buffer, mergeBuffers[i], buffer.Length);

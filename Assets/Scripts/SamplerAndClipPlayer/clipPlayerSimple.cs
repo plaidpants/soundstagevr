@@ -72,15 +72,20 @@ public class clipPlayerSimple : clipPlayer {
     floatingBufferCount = _lastBuffer;
 
     float[] seqBuffer = AudioBufferPool.GetCleared(ref _scratch_seqBuffer, buffer.Length);
-    if (seqGen != null) seqGen.Pull(seqBuffer, dspTime, channels);
+    signalGenerator sg = seqGen; // (read once: a cable pulled on the main thread can clear it)
+    if (sg != null) sg.Pull(seqBuffer, dspTime, channels);
 
 
-    floatingBufferCount = ClipSignalGeneratorD(buffer, speedBuffer, ampBuffer, seqBuffer, buffer.Length, lastSeqGen, channels, false, false, seqGen != null, floatingBufferCount, sampleBounds,
-   playbackSpeed, m_ClipHandle.AddrOfPinnedObject(), clipChannels, amplitude * TriggerVelocity(), true, false, _sampleDuration, bufferCount, ref active);
+    lock (clipLock) { // the clip can't be swapped or let go during the native call (clipPlayer.clipLock, 2026-12-12)
+      System.IntPtr clip = ClipAddress();
+      if (clip == System.IntPtr.Zero) return;
+      floatingBufferCount = ClipSignalGeneratorD(buffer, speedBuffer, ampBuffer, seqBuffer, buffer.Length, lastSeqGen, channels, false, false, sg != null, floatingBufferCount, sampleBounds,
+     playbackSpeed, clip, clipChannels, amplitude * TriggerVelocity(), true, false, _sampleDuration, bufferCount, ref active);
+    }
 
     _lastBuffer = floatingBufferCount;
 
-    if (gateStops && seqGen != null) GateRelease(buffer, seqBuffer, channels);
+    if (gateStops && sg != null) GateRelease(buffer, seqBuffer, channels);
   }
 
   void GateRelease(float[] buffer, float[] seqBuffer, int channels) {

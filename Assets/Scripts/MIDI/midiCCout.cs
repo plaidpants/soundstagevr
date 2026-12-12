@@ -62,8 +62,9 @@ public class midiCCout : signalGenerator {
   }
 
   public override void processBuffer(float[] buffer, double dspTime, int channels) {
-    if (incoming == null) return;
-    incoming.Pull(buffer, dspTime, channels);
+    signalGenerator inc = incoming; // (read once: a cable pulled on the main thread can clear or swap these mid-buffer, 2026-12-12)
+    if (inc == null) return;
+    inc.Pull(buffer, dspTime, channels);
     if (curValue != buffer[buffer.Length - 1]) {
       curValue = buffer[buffer.Length - 1];
       updateDesired = true;

@@ -15,8 +15,7 @@ SoundStage is licensed under the Apache License 2.0 (see `LICENSE`): Google's 20
 | Oculus Spatializer (Meta) | spatial (3D) audio | Oculus SDK License | `Assets/Oculus/Spatializer` |
 | [MediaPipe](https://ai.google.dev/edge/mediapipe) hand landmarker model (Google) | the phone's camera hand tracking | Apache 2.0 | `PhoneExtras/hand_landmarker.task` (added to the phone build only) |
 | Open Sans | desktop companion window | Apache 2.0 | `Assets/third_party/Fonts/Desktop-Font` |
-| SoundStage Sans Bold (modified [Source Sans 3](https://github.com/adobe-fonts/source-sans) Bold), SoundStage Condensed (modified [Barlow Condensed](https://github.com/jpt/barlow)), [Arimo](https://github.com/googlefonts/Arimo) Bold | in-app labels (replacing Myriad Pro Bold / Condensed and Arial Bold, 2026-12-12) | SIL Open Font License 1.1 | `Assets/third_party/Fonts` (`OFL-*.txt`, which also say what was changed) |
-| Fonts from the original release: Coolvetica, Liquid Crystal | in-app labels | see "To check" below | `Assets/third_party/Fonts` |
+| SoundStage Sans Bold (modified [Source Sans 3](https://github.com/adobe-fonts/source-sans) Bold), SoundStage Condensed (modified [Barlow Condensed](https://github.com/jpt/barlow)), SoundStage LCD (modified [DSEG14](https://github.com/keshikan/DSEG) Modern Bold), [Arimo](https://github.com/googlefonts/Arimo) Bold | in-app labels (replacing Myriad Pro Bold / Condensed, Arial Bold and Liquid Crystal, 2026-12-12) | SIL Open Font License 1.1 | `Assets/third_party/Fonts` (`OFL-*.txt`, which also say what was changed) |
 | Built-in sound samples, example scenes, tutorial videos | content | from Google's original release (the videos re-encoded as MP4) | `Samples/`, `Examples/`, `Assets/StreamingAssets/*.mp4` |
 
 ## Fetched at build time (not in the repository)
@@ -28,8 +27,6 @@ SoundStage is licensed under the Apache License 2.0 (see `LICENSE`): Google's 20
 | [MediaPipe Tasks Vision](https://ai.google.dev/edge/mediapipe) (`com.google.mediapipe:tasks-vision`, phone build only, via Gradle) | hand landmarker runtime | Apache 2.0 |
 | Google Play Services for AR (ARCore), on the phone | AR VIEW | Google terms; see the privacy policy |
 
-## To check
+## Fonts from the original release
 
-The original 2017 release shipped Myriad Pro Bold / Condensed (Adobe) and Arial Bold (Microsoft), whose licences normally don't allow redistributing the font files. They were replaced on 2026-12-12 by open fonts reshaped to the same cap height, average width and line metrics, so every label still fits: SoundStage Sans Bold (from Source Sans 3), SoundStage Condensed (from Barlow Condensed) and Arimo Bold (already metric-compatible with Arial). Each new file took over the old font's `.meta`, so the prefabs' references didn't change. Still to confirm:
-
-- **Coolvetica** (Typodermic) and **Liquid Crystal**: licence terms.
+The original 2017 release shipped Myriad Pro Bold / Condensed (Adobe), Arial Bold (Microsoft), Liquid Crystal Bold (Come Unbound Typehouse) and Coolvetica (Typodermic), whose licences don't allow redistributing the font files in an app. On 2026-12-12 Coolvetica, which nothing used, was removed, and the others were replaced by open fonts reshaped to the same cap height, average width and line metrics, so every label still fits: SoundStage Sans Bold (from Source Sans 3), SoundStage Condensed (from Barlow Condensed), SoundStage LCD (from DSEG14 Modern, for the sequencers' size readouts) and Arimo Bold (already metric-compatible with Arial). Each new file took over the old font's `.meta`, so the prefabs' references didn't change.

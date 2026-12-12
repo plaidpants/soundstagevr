@@ -77,11 +77,12 @@ public class splitterNodeSignalGenerator : signalGenerator {
   }
 
   public override void processBuffer(float[] buffer, double dspTime, int channels) {
-    if (sig == null) {
+    signalGenerator s = sig; // (read once: a cable pulled on the main thread can clear or swap these mid-buffer, 2026-12-12)
+    if (s == null) {
       SetArrayToSingleValue(buffer, buffer.Length, 0.0f);
       return;
     }
 
-    sig.Pull(buffer, dspTime, channels);
+    s.Pull(buffer, dspTime, channels);
   }
 }

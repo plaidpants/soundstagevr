@@ -26,11 +26,21 @@ public class timelineGridUI : MonoBehaviour {
     _interface = GetComponentInParent<timelineComponentInterface>();
   }
 
+  // (2026-12-12) a preview's size from the grid: only real sizes. While the grid is still
+  // being set up (Start, just after spawning) the width can come out NaN or 0, which
+  // Unity rejects with an error: keep the old size then.
+  void SizePreview(ref Vector3 s) {
+    float h = _interface._gridParams.trackHeight;
+    if (float.IsFinite(h) && h > 0) s.y = h;
+    float f = _interface._gridParams.snapFraction;
+    float w = f != 0 ? _interface._gridParams.unitSize / f : 0;
+    if (float.IsFinite(w) && w > 0) s.x = w;
+  }
+
   public void updateResolution() {
     foreach (KeyValuePair<manipulator, GameObject> entry in activePreviews) {
       Vector3 s = entry.Value.transform.localScale;
-      s.y = _interface._gridParams.trackHeight;
-      if (_interface._gridParams.snapFraction != 0) s.x = _interface._gridParams.unitSize / _interface._gridParams.snapFraction; // not set up yet: keep
+      SizePreview(ref s);
       entry.Value.transform.localScale = s;
     }
 
@@ -47,8 +57,7 @@ public class timelineGridUI : MonoBehaviour {
       if (activePreviews.ContainsKey(o)) Destroy(activePreviews[o]);
       activePreviews[o] = Instantiate(eventPreviewPrefab, transform.parent, false);
       Vector3 s = activePreviews[o].transform.localScale;
-      s.y = _interface._gridParams.trackHeight;
-      if (_interface._gridParams.snapFraction != 0) s.x = _interface._gridParams.unitSize / _interface._gridParams.snapFraction; // not set up yet: keep
+      SizePreview(ref s);
       activePreviews[o].transform.localScale = s;
     }
   }

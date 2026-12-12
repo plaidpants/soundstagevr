@@ -339,6 +339,7 @@ public class waveTranscribeRecorder : signalGenerator {
   float[] _scratch_playBuffer; // reused audio-thread scratch (see AudioBufferPool)
   float[] _scratch_backBuffer; // reused audio-thread scratch (see AudioBufferPool)
   public override void processBuffer(float[] buffer, double dspTime, int channels) {
+    signalGenerator recSig = _deviceInterface.recordTrigger.signal, playSig = _deviceInterface.playTrigger.signal, backSig = _deviceInterface.backTrigger.signal, inc = incoming; // (read once: a cable pulled on the main thread can clear or swap these mid-buffer, 2026-12-12)
     if (lastIncomingDspTime == dspTime) {
 
       for (int i = 0; i < buffer.Length; i++) {
@@ -352,13 +353,13 @@ public class waveTranscribeRecorder : signalGenerator {
     float[] recBuffer = AudioBufferPool.GetCleared(ref _scratch_recBuffer, buffer.Length);
     float[] playBuffer = AudioBufferPool.GetCleared(ref _scratch_playBuffer, buffer.Length);
     float[] backBuffer = AudioBufferPool.GetCleared(ref _scratch_backBuffer, buffer.Length);
-    if (_deviceInterface.recordTrigger.signal != null) _deviceInterface.recordTrigger.signal.Pull(recBuffer, dspTime, channels);
-    if (_deviceInterface.playTrigger.signal != null) _deviceInterface.playTrigger.signal.Pull(playBuffer, dspTime, channels);
-    if (_deviceInterface.backTrigger.signal != null) _deviceInterface.backTrigger.signal.Pull(backBuffer, dspTime, channels);
+    if (recSig != null) recSig.Pull(recBuffer, dspTime, channels);
+    if (playSig != null) playSig.Pull(playBuffer, dspTime, channels);
+    if (backSig != null) backSig.Pull(backBuffer, dspTime, channels);
 
-    if (incoming != null) incoming.Pull(buffer, dspTime, channels);
+    if (inc != null) inc.Pull(buffer, dspTime, channels);
     for (int i = 0; i < buffer.Length; i += channels) {
-      if (_deviceInterface.playTrigger.signal != null) {
+      if (playSig != null) {
         if (playBuffer[i] > lastPlaySig[1] && lastPlaySig[1] <= lastPlaySig[0]) {
           playing = !playing;
           _deviceInterface.buttons[1].phantomHit(playing);
@@ -374,7 +375,7 @@ public class waveTranscribeRecorder : signalGenerator {
         lastPlaySig[1] = playBuffer[i];
       }
 
-      if (_deviceInterface.recordTrigger.signal != null) {
+      if (recSig != null) {
         if (recBuffer[i] > lastRecSig[1] && lastRecSig[1] <= lastRecSig[0]) {
           recording = !recording;
           _deviceInterface.buttons[0].phantomHit(recording);
@@ -388,7 +389,7 @@ public class waveTranscribeRecorder : signalGenerator {
         lastRecSig[1] = recBuffer[i];
       }
 
-      if (_deviceInterface.backTrigger.signal != null) {
+      if (backSig != null) {
         if (backBuffer[i] > lastBackSig[1] && lastBackSig[1] <= lastBackSig[0]) {
           curBufferIndex = 0;
 

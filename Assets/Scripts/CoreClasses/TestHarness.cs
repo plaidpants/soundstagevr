@@ -13,8 +13,9 @@
 // controller button, trigger, grip or stick, a pinch, the headset being put on, or the
 // keyboard or mouse - after a few seconds' grace for the click that started it.
 //
-// Logging: every action, a status line every 10 s, a per-device state snapshot every
-// 30 s (compare two machines' logs to find a desync), and every error or exception
+// Logging: every action, a status line every 10 s, a memory line every 60 s (2026-12-12,
+// MemoryReport), a per-device state snapshot every 30 s (compare two machines' logs to
+// find a desync), and every error or exception
 // with its stack trace, go to harness_<date>.log in Application.persistentDataPath
 // (written line by line, so it survives a crash), and the actions also to Player.log.
 //   Quest: /sdcard/Android/data/<package>/files/   PC: %USERPROFILE%\AppData\LocalLow\<company>\<product>\
@@ -539,12 +540,14 @@ public class TestHarness : MonoBehaviour {
 
   IEnumerator StatusLoop() {
     int frames = 0;
-    float t = 0, snap = 0;
+    float t = 0, snap = 0, mem = 50f; // first memory line after 10 s, then every 60 s
     while (running) {
       yield return null;
       frames++;
       t += Time.unscaledDeltaTime;
       snap += Time.unscaledDeltaTime;
+      mem += Time.unscaledDeltaTime;
+      if (mem >= 60f) { mem = 0; Write(MemoryReport()); }
       if (t >= 10f) {
         int cables = 0;
         foreach (omniPlug p in FindObjectsOfType<omniPlug>()) if (p.outputPlug && p.connected != null) cables++;
@@ -555,6 +558,60 @@ public class TestHarness : MonoBehaviour {
       }
       if (snap >= 30f) { snap = 0; Snapshot(); }
     }
+  }
+
+  // ---------- memory over a long run (2026-12-12) ----------
+  // Every 60 s: live managed memory after a full collection (so garbage doesn't hide a
+  // leak), Unity's own allocations, and how many Unity objects of each kind exist, with
+  // the change since the first line and the commonest names. An object made at run time
+  // (a renderer's .material copy, new Texture2D / Mesh / RenderTexture, AudioClip.Create)
+  // isn't freed when its GameObject is destroyed, and this app never unloads a scene, so
+  // anything not destroyed by hand piles up: the counts show which. The forced collection
+  // is a short hitch once a minute, harness runs only.
+  Dictionary<string, int> memStart;
+
+  string MemoryReport() {
+    long managed = System.GC.GetTotalMemory(true);
+    var sb = new System.Text.StringBuilder("memory: ");
+    sb.Append(managed >> 20).Append(" MB managed live, ")
+      .Append(UnityEngine.Profiling.Profiler.GetMonoHeapSizeLong() >> 20).Append(" MB managed heap, ")
+      .Append(UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() >> 20).Append(" MB Unity, ")
+      .Append(UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong() >> 20).Append(" MB reserved");
+    long gfx = UnityEngine.Profiling.Profiler.GetAllocatedMemoryForGraphicsDriver(); // development builds only
+    if (gfx > 0) sb.Append(", ").Append(gfx >> 20).Append(" MB graphics");
+    var counts = new Dictionary<string, int>();
+    sb.Append(" |");
+    CountKind<Material>(sb, counts, true);
+    CountKind<Texture2D>(sb, counts, true);
+    CountKind<RenderTexture>(sb, counts, false);
+    CountKind<Mesh>(sb, counts, true);
+    CountKind<AudioClip>(sb, counts, false);
+    CountKind<GameObject>(sb, counts, false);
+    CountKind<ScriptableObject>(sb, counts, true);
+    sb.Append(" | ").Append(NetDevice.all.Count).Append(" devices");
+    sb.Append(LeakWatch.Report()); // destroyed devices, cable plugs and sample arrays something still holds
+    if (memStart == null) memStart = counts;
+    return sb.ToString();
+  }
+
+  void CountKind<T>(System.Text.StringBuilder sb, Dictionary<string, int> counts, bool topNames) where T : Object {
+    T[] all = Resources.FindObjectsOfTypeAll<T>(); // includes inactive and non-scene objects
+    string kind = typeof(T).Name;
+    counts[kind] = all.Length;
+    sb.Append(' ').Append(kind).Append(' ').Append(all.Length);
+    if (memStart != null && memStart.TryGetValue(kind, out int was)) sb.Append(" (").Append(all.Length - was >= 0 ? "+" : "").Append(all.Length - was).Append(')');
+    if (!topNames || all.Length == 0) return;
+    var byName = new Dictionary<string, int>();
+    foreach (T o in all) {
+      string n = o is ScriptableObject ? o.GetType().Name : o.name;
+      if (string.IsNullOrEmpty(n)) n = "(no name)";
+      byName.TryGetValue(n, out int c); byName[n] = c + 1;
+    }
+    var top = new List<KeyValuePair<string, int>>(byName);
+    top.Sort((a, b) => b.Value.CompareTo(a.Value));
+    sb.Append(" [");
+    for (int i = 0; i < top.Count && i < 4; i++) sb.Append(i > 0 ? ", " : "").Append(top[i].Key).Append(' ').Append(top[i].Value);
+    sb.Append(']');
   }
 
   // each device's ID, type and saved-content hash: the same on every machine when the

@@ -29,21 +29,46 @@ public class clipPlayer : signalGenerator {
   public int bufferCount = 0;
   public Vector2 trackBounds = new Vector2(0, 1);
 
+  // Clip swaps vs the audio thread (2026-12-12). The native player gets the clip's address
+  // and sampleBounds, never its length, so it must never see a new clip with the old
+  // bounds (or the old address after samplerLoad has let it go): a sample loaded or
+  // removed mid-buffer could read past the end of the array, in native code, which is a
+  // crash rather than an exception. The clip state changes, and the audio thread's use of
+  // it (processBuffer, around the native call), are under clipLock; each holds it for
+  // microseconds.
+  protected readonly object clipLock = new object();
+
   public void UnloadClip() {
-    loaded = false;
+    StopUsingClip();
     toggleWaveDisplay(false);
+  }
+
+  // the audio thread won't touch the clip after this returns (safe to free its handle)
+  public void StopUsingClip() {
+    lock (clipLock) loaded = false;
+  }
+
+  // a deleted device is still pulled by the audio thread until its cables go (end of
+  // frame), while samplerLoad frees the clip: stop first
+  void OnDestroy() { StopUsingClip(); }
+
+  // the clip's address for the native player, or zero if it was let go (checked under
+  // clipLock before every native call; a freed handle's address is 0 on IL2CPP)
+  protected System.IntPtr ClipAddress() {
+    return loaded && m_ClipHandle.IsAllocated ? m_ClipHandle.AddrOfPinnedObject() : System.IntPtr.Zero;
   }
 
   public GCHandle m_ClipHandle; // pinned by samplerLoad: the native code reads clipSamples by address
 
   public void LoadSamples(float[] samples, GCHandle _cliphandle, int channels) {
-
-    m_ClipHandle = _cliphandle;
-    clipChannels = channels;
-    clipSamples = samples;
-    sampleBounds[0] = (int)((clipSamples.Length / clipChannels - 1) * (trackBounds.x));
-    sampleBounds[1] = (int)((clipSamples.Length / clipChannels - 1) * (trackBounds.y));
-    floatingBufferCount = bufferCount = sampleBounds[0];
+    lock (clipLock) {
+      m_ClipHandle = _cliphandle;
+      clipChannels = channels;
+      clipSamples = samples;
+      sampleBounds[0] = (int)((clipSamples.Length / clipChannels - 1) * (trackBounds.x));
+      sampleBounds[1] = (int)((clipSamples.Length / clipChannels - 1) * (trackBounds.y));
+      floatingBufferCount = bufferCount = sampleBounds[0];
+    }
 
     toggleWaveDisplay(true);
     DrawClipTex();

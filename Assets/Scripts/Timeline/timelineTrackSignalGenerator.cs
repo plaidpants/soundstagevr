@@ -47,9 +47,10 @@ public class timelineTrackSignalGenerator : signalGenerator {
 
   float lastBuffer = 0;
   public override void processBuffer(float[] buffer, double dspTime, int channels) {
+    signalGenerator inc = incoming; // (read once: a cable pulled on the main thread can clear or swap these mid-buffer, 2026-12-12)
 
-    if (incoming != null) {
-      incoming.Pull(buffer, dspTime, channels);
+    if (inc != null) {
+      inc.Pull(buffer, dspTime, channels);
 
       if (IsPulse(buffer, buffer.Length)) {
         _interface.updateSignal(false, timelineTrackComponentInterface.sigSource.signal);

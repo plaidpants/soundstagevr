@@ -39,17 +39,18 @@ public class oscillatorSignalGenerator : signalGenerator
     float[] _scratch_amplitudeBuffer; // reused audio-thread scratch (see AudioBufferPool)
     public override void processBuffer(float[] buffer, double dspTime, int channels)
     {
+        signalGenerator fg = freqGen, ag = ampGen; // (read once: a cable pulled on the main thread can clear or swap these mid-buffer, 2026-12-12)
         lastIncomingDspTime = dspTime;
     
         float[] frequencyBuffer = AudioBufferPool.GetCleared(ref _scratch_frequencyBuffer, buffer.Length);
         float[] amplitudeBuffer = AudioBufferPool.GetCleared(ref _scratch_amplitudeBuffer, buffer.Length);
 
-        if (freqGen != null) freqGen.Pull(frequencyBuffer, dspTime, channels);
-        if (ampGen != null) ampGen.Pull(amplitudeBuffer, dspTime, channels);
+        if (fg != null) fg.Pull(frequencyBuffer, dspTime, channels);
+        if (ag != null) ag.Pull(amplitudeBuffer, dspTime, channels);
 
         // operates on every buffer pair
         OscillatorSignalGenerator(buffer, buffer.Length, channels, ref _phase, analogWave, frequency, amplitude, prevAmplitude, frequencyBuffer, amplitudeBuffer
-            , freqGen != null, ampGen != null, _sampleDuration, ref dspTime);
+            , fg != null, ag != null, _sampleDuration, ref dspTime);
 
         // wave viz if there
         if (viz != null) viz.UpdateViz(buffer);

@@ -54,6 +54,7 @@ public class panosphereDeviceInterface : deviceInterface {
     if (sphereActive) imageLoad.instance.togglePano(this, false);
     imageLoad.instance.removePano(this);
     Destroy(texSphere.gameObject);
+    if (tex != null) Destroy(tex); // (2026-12-12) the image: a full-size texture, never freed before
   }
 
   public void loadImage(string path) {
@@ -76,7 +77,7 @@ public class panosphereDeviceInterface : deviceInterface {
         Debug.Log("PANO LOAD FAILED: " + path + " " + req.error);
         yield break;
       }
-      tex.LoadImage(req.downloadHandler.data);
+      tex.LoadImage(req.downloadHandler.data, true); // (2026-12-12) true: no CPU copy kept (half the memory of a big panorama)
     }
     flat.material.mainTexture = tex;
   }

@@ -274,17 +274,18 @@ public class timelineComponentInterface : componentInterface {
 
 
   private void OnAudioFilterRead(float[] buffer, int channels) {
-    if (playSignal == null && recSignal == null) return;
+    signalGenerator play = playSignal, rec = recSignal; // (read once: a cable pulled on the main thread can clear or swap these mid-buffer, 2026-12-12)
+    if (play == null && rec == null) return;
     double dspTime = AudioSettings.dspTime;
 
-    if (playSignal != null) {
-      playSignal.Pull(buffer, dspTime, channels);
+    if (play != null) {
+      play.Pull(buffer, dspTime, channels);
       int hits = CountPulses(buffer, buffer.Length, channels, lastPlaySig);
       if (hits % 2 == 1) playFromStart();
     }
 
-    if (recSignal != null) {
-      recSignal.Pull(buffer, dspTime, channels);
+    if (rec != null) {
+      rec.Pull(buffer, dspTime, channels);
       int hits = CountPulses(buffer, buffer.Length, channels, lastRecSig);
       if (hits % 2 == 1) toggleRec();
     }

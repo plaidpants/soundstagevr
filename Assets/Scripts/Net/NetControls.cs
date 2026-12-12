@@ -131,10 +131,15 @@ public class NetControls : MonoBehaviour {
   // ---------- event hooks (button / key / drumpad) ----------
 
   static readonly HashSet<Component> sentOn = new HashSet<Component>();
+  // (2026-12-12) a toggle sent as on, whose device was then deleted, stayed in sentOn for
+  // good and kept the whole deleted device (samples, cables) in memory: dropped here
+  static readonly System.Predicate<Component> destroyed = c => c == null;
+  static void PruneSentOn() { if (sentOn.Count > 0) sentOn.RemoveWhere(destroyed); }
 
   // button.keyHit: only presses made here by a player (grabbed, selected or touched),
   // plus the matching release of anything we sent as pressed.
   public static void ButtonHit(button b, bool on) {
+    PruneSentOn();
     if (!NetSync.Active || applying) return;
     bool byPlayer = b.curState != manipObject.manipState.none || TouchTracker.IsTouched(b); // (the test harness grabs buttons too)
     if (on && byPlayer) { sentOn.Add(b); Send(b, Kind.Button, 1, 0, true); }
@@ -146,6 +151,7 @@ public class NetControls : MonoBehaviour {
   // those made each headset replay the other's notes, and a stopped one kept getting
   // notes from the other), plus the release of any key we sent as pressed.
   public static void KeyHit(key k, bool on) {
+    PruneSentOn();
     if (!NetSync.Active || applying) return;
     bool byPlayer = k.curState == manipObject.manipState.grabbed || TouchTracker.IsTouched(k);
     if (on && byPlayer) { sentOn.Add(k); Send(k, Kind.Key, 1, 0, true); }

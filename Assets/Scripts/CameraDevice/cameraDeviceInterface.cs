@@ -96,6 +96,15 @@ public class cameraDeviceInterface : deviceInterface {
 
   void OnDestroy() {
     if (screenTrans != null && activated) Destroy(screenTrans.gameObject);
+    FreeTarget(); // (2026-12-12) the camera's render texture was never freed
+  }
+
+  void FreeTarget() {
+    RenderTexture rt = rtCam != null ? rtCam.targetTexture : null;
+    if (rt == null) return;
+    rtCam.targetTexture = null;
+    rt.Release();
+    Destroy(rt);
   }
 
   void Update() {
@@ -152,9 +161,7 @@ public class cameraDeviceInterface : deviceInterface {
   void camSetup(bool hires = false) {
     curHiRes = hires;
 
-    if (rtCam.targetTexture != null) {
-      rtCam.targetTexture.Release();
-    }
+    FreeTarget(); // (2026-12-12) was Release() only: the old texture object stayed
     int mult = hires ? 32 : 16;
     rtCam.targetTexture = new RenderTexture(16 * mult, 9 * mult, 16);
     rtQuad.GetComponent<Renderer>().material.mainTexture = rtCam.targetTexture;
@@ -165,11 +172,12 @@ public class cameraDeviceInterface : deviceInterface {
   int hits = 0;
   float[] _scratch_playBuffer; // reused audio-thread scratch (see AudioBufferPool)
   private void OnAudioFilterRead(float[] buffer, int channels) {
-    if (externalPulse == null) return;
+    signalGenerator ext = externalPulse; // (read once: a cable pulled on the main thread can clear or swap these mid-buffer, 2026-12-12)
+    if (ext == null) return;
     double dspTime = AudioSettings.dspTime;
 
     float[] playBuffer = AudioBufferPool.GetCleared(ref _scratch_playBuffer, buffer.Length);
-    externalPulse.Pull(playBuffer, dspTime, channels);
+    ext.Pull(playBuffer, dspTime, channels);
 
     hits += CountPulses(playBuffer, buffer.Length, channels, lastPlaySig);
   }

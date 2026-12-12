@@ -64,6 +64,7 @@ public class omniPlug : manipObject {
     overRend = mouseoverFeedback.GetComponent<Renderer>();
     overBase = overRend.sharedMaterial;
     lr = GetComponent<LineRenderer>();
+    cordMat = lr.material; // the cord's own copy (its flow animation); destroyed with the plug
     cordColor = new Color(Random.value, Random.value, Random.value);
     lr.material.SetColor("_TintColor", cordColor);
     // (head colour is set in Setup / Activate)
@@ -295,7 +296,13 @@ public class omniPlug : manipObject {
     updateLineVerts();
   }
 
-  public void OnDestroy() { }
+  // (2026-12-12) a material copy isn't freed with its object, and every cable made one:
+  // ~750 left over after half an hour of the test harness
+  Material cordMat;
+  public void OnDestroy() {
+    if (cordMat != null) Destroy(cordMat);
+    LeakWatch.Watch(this, "cable plug"); // memory test
+  }
 
   void calmLine() {
     if (calmTime == 1) {

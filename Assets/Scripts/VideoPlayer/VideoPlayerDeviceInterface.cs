@@ -59,7 +59,7 @@ public class VideoPlayerDeviceInterface : componentInterface {
 
     void OnDestroy() {
         EndAudioDucking();
-        if (vidTexture != null) vidTexture.Release();
+        if (vidTexture != null) { vidTexture.Release(); Destroy(vidTexture); } // (2026-12-12) Destroy too: Release only frees the pixels
     }
 
     tooltips _tooltip;

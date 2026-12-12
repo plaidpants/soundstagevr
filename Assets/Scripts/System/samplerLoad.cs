@@ -106,12 +106,14 @@ public class samplerLoad : MonoBehaviour {
 
       if (miniSpeaker != null) miniSpeaker.updateSecondary(false);
 
-      // unallocate memory
+      // unallocate memory - the players stop first (2026-12-12: the other way round, a
+      // player still marked loaded could hand the native code the freed clip's address,
+      // which is 0: the phone's two crashes on 2026-12-12, SIGSEGV in ClipSignalGeneratorD)
+      for (int i = 0; i < players.Length; i++) players[i].UnloadClip();
       if (m_ClipHandle.IsAllocated)
       {
       m_ClipHandle.Free();
       }
-      for (int i = 0; i < players.Length; i++) players[i].UnloadClip();
     }
   }
 
@@ -180,6 +182,7 @@ public class samplerLoad : MonoBehaviour {
     }
 
     for (int i = 0; i < players.Length; i++) players[i].UnloadClip();
+    if (clipSamples != null) LeakWatch.Watch(clipSamples, "sample array", clipSamples.Length * 4L); // (2026-12-12) memory test
     clipSamples = dec.samples;
 
     //alocate the memory (the last clip's, if one is still pinned, is let go first)
@@ -256,12 +259,20 @@ public class samplerLoad : MonoBehaviour {
   }
 
   void OnDestroy() {
+        if (clipSamples != null) LeakWatch.Watch(clipSamples, "sample array", clipSamples.Length * 4L); // (2026-12-12) memory test
         StopWaiting();
         AbandonLoadingClip();
+        // (2026-12-12) the players first: a deleted device can still be pulled by the audio
+        // thread until the end of the frame, and used to find its clip freed under it
+        for (int i = 0; i < players.Length; i++) if ((object)players[i] != null) players[i].StopUsingClip(); // (object): they may be destroyed already, the C# side still works
         if (m_ClipHandle.IsAllocated)
         {
             m_ClipHandle.Free();
         }
+        // (2026-12-12) let the sample itself go now: if anything still holds this deleted
+        // device (the memory test found some), at least it doesn't hold megabytes of audio
+        clipSamples = null;
+        for (int i = 0; i < players.Length; i++) if ((object)players[i] != null) players[i].clipSamples = null;
   }
 
   public string[] queuedSample = new string[] { "", "" };
